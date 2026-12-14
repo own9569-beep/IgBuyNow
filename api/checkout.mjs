@@ -1,25 +1,32 @@
+import {confirmed,transition} from '../lib/orders.mjs';
 import config from '../config/auth.json' with {type:'json'};
 import {amount} from '../js/stripe-price.mjs';
 
 export default async function checkout(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const fail = status => res.status(status).json({error: true});
-  const {STRIPE_TEST_SECRET_KEY:key, STRIPE_TEST_CONNECTED_ACCOUNT_ID:account,
-    VERCEL_URL:host, VERCEL_ENV:env} = process.env;
-  if (env !== 'preview' || !host || !key?.startsWith('sk_test_') || !account?.startsWith('acct_')) return fail(503);
-  if (req.method === 'GET') return res.json({test:true});
+  const {VERCEL_ENV:env,STRIPE_TEST_CONNECTED_ACCOUNT_ID:account}=process.env;
+  const live=env==='production';
+  const host=live?'ig-buy-now.vercel.app':process.env.VERCEL_URL;
+  const key=live?process.env.STRIPE_SECRET_KEY:process.env.STRIPE_TEST_SECRET_KEY;
+  if(live){
+    if(!key?.startsWith('sk_live_') || !process.env.STRIPE_WEBHOOK_SECRET?.startsWith('whsec_') ||
+       !process.env.SUPABASE_SERVICE_ROLE_KEY)return fail(503);
+  }else if(env!=='preview'||!host||!key?.startsWith('sk_test_')||!account?.startsWith('acct_'))return fail(503);
+  if(req.method==='GET')return res.json({test:!live,live});
   if (req.method !== 'POST') return fail(405);
   if (!req.headers['content-type']?.startsWith('application/json')) return fail(415);
   const {id, session, cents} = req.body || {};
   if (typeof id !== 'string' || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)) return fail(400);
   const stripe = 'https://api.stripe.com/v1/checkout/sessions';
-  const headers = {Authorization:'Bearer '+key, 'Stripe-Account':account};
+  const headers = {Authorization:'Bearer '+key, ...(!live && {'Stripe-Account':account})};
   try {
     if (session !== undefined) {
-      if (typeof session !== 'string' || !/^cs_test_[a-zA-Z0-9]+$/.test(session)) return fail(400);
+      if (typeof session !== 'string' || !/^cs_(test|live)_[a-zA-Z0-9]+$/.test(session) || !session.startsWith(live?'cs_live_':'cs_test_')) return fail(400);
       const response = await fetch(stripe+'/'+session,{headers});
       if (!response.ok) return fail(502);
       const result = await response.json();
+      if(live)return res.json({paid:confirmed(result,id) && await transition(result,'paid')});
       return res.json({paid: result.livemode === false && result.client_reference_id === id &&
         result.payment_status === 'paid' && result.status === 'complete' && result.currency === 'eur'});
     }
@@ -39,10 +46,21 @@ export default async function checkout(req, res) {
       'line_items[0][price_data][unit_amount]':String(total),
       'line_items[0][price_data][product_data][name]':item.title
     });
+    if(live){
+      body.set('metadata[store]','igbuynow');
+      body.set('expires_at',String(Math.floor(Date.now()/1000)+1860));
+    }
     const payment = await fetch(stripe,{method:'POST',headers,body});
     if (!payment.ok) return fail(502);
     const result = await payment.json();
-    if (result.livemode !== false || new URL(result.url).origin !== 'https://checkout.stripe.com') return fail(502);
+    if (result.livemode !== live || new URL(result.url).origin !== 'https://checkout.stripe.com') return fail(502);
+    if(live){
+      if(result.amount_total!==total || result.currency!=='eur' || result.client_reference_id!==id)return fail(502);
+      if(!await transition(result,'reserve')){
+        await fetch(stripe+'/'+result.id+'/expire',{method:'POST',headers});
+        return fail(409);
+      }
+    }
     return res.json({url:result.url});
   } catch { return fail(502); }
 }

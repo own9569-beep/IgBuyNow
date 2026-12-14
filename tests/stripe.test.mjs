@@ -36,3 +36,34 @@ test('Checkout uses server amount and verifies Stripe return',async t=>{
  process.env.VERCEL_ENV='production';
  assert.equal((await call({cents:2299})).code,503);
 });
+
+import {valid} from '../api/stripe-webhook.mjs';
+import {createHmac} from 'node:crypto';
+test('Webhook signature covers exact body and timestamp',()=>{
+ const now=Math.floor(Date.now()/1000);
+ const sign=t=>'t='+t+',v1='+createHmac('sha256','mock').update(t+'.{}').digest('hex');
+ assert(valid('{}',sign(now),'mock'));
+ assert(!valid('{ }',sign(now),'mock'));
+ assert(!valid('{}',sign(now-400),'mock'));
+});
+test('Production reserves before redirect and rejects conflicting reservations',async t=>{
+ Object.assign(process.env,{VERCEL_ENV:'production',STRIPE_SECRET_KEY:'sk_live_mock',STRIPE_WEBHOOK_SECRET:'whsec_mock',SUPABASE_SERVICE_ROLE_KEY:'mock'});
+ let reserved=false;
+ t.mock.method(globalThis,'fetch',async (path,options)=>{
+  if(path instanceof URL)return Response.json([item]);
+  if(path.endsWith('/stripe_transition')){
+   assert.equal(JSON.parse(options.body).action,'reserve');
+   const ok=!reserved;
+   reserved=true;
+   return Response.json(ok);
+  }
+  if(path.endsWith('/expire'))return Response.json({});
+  assert.equal(options.headers['Stripe-Account'],undefined);
+  return Response.json({id:'cs_live_fake',currency:'eur',amount_total:2299,client_reference_id:id,livemode:true,url:'https://checkout.stripe.com/test'});
+ });
+ const req={method:'POST',headers:{'content-type':'application/json'},body:{id,cents:2299}};
+ const res={setHeader(){},status(code){this.code=code;return this},json(value){return value}};
+ assert((await checkout(req,res)).url && reserved);
+ await checkout(req,res);
+ assert.equal(res.code,409);
+});

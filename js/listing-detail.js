@@ -18,8 +18,8 @@ try{
  info.append(el('p',a.sold?'Vendu':priceLabel(a),'listingPrice'));
  const request=el('button',a.sold?'Annonce vendue':'Faire une demande','primaryAction');request.disabled=!!a.sold;request.onclick=()=>window.igbnRequest?.(a.id);info.append(request,el('p','Disponibilité et prix définitif confirmés avant tout paiement.'));
  if(amount(a)) fetch('/api/checkout').then(r=>r.ok && r.json()).then(data=>{
-   if(!data.test)return;
-   const pay=el('button','Tester le paiement Stripe','primaryAction');
+   if(!data.test && !data.live)return;
+   const pay=el('button',data.live?'Acheter avec Stripe':'Tester le paiement Stripe','primaryAction');
    pay.onclick=()=>location.assign('./checkout.html?id='+a.id);
    info.append(pay);
  }).catch(()=>{});

@@ -2,7 +2,7 @@
 <button type="button" id="pay" hidden>Tester le paiement Stripe</button>
 <p id="error" role="alert"></p></div></main><script type="module">import {amount} from './js/stripe-price.mjs';
 import {priceLabel, discountLabel} from "./js/listing-display.js";const id=new URLSearchParams(location.search).get('id');const target=document.getElementById('item');if(!id){target.textContent='Aucune annonce sélectionnée.'}else{try{const cfg=await fetch('./config/auth.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Configuration indisponible');return r.json()});const url=cfg.supabaseUrl+'/rest/v1/listings?select=id,title,game,description,price,price_min,price_max,sold,active,supply_mode,discount_percent&id=eq.'+encodeURIComponent(id)+'&active=eq.true&limit=1';const r=await fetch(url,{headers:{apikey:cfg.supabaseAnonKey}});if(!r.ok)throw Error('Annonce indisponible');const items=await r.json();target.replaceChildren();if(!items.length){target.textContent='Annonce introuvable ou retirée de la vente.'}else{const a=items[0];const h=document.createElement('h2');h.textContent=a.title;const game=document.createElement('p');game.className='muted';game.textContent=a.game;const price=document.createElement('p');price.className='price';price.textContent=priceLabel(a)+(discountLabel(a)?' · remise '+discountLabel(a):'');const state=document.createElement('p');state.textContent=a.sold?'Cette annonce est vendue.':a.supply_mode==='on_request'?'Cette offre nécessite une demande personnalisée depuis la boutique. Aucun règlement à cette étape.':'Annonce disponible';target.append(h,game,price,state);
-if(amount(a)) await prepare(a);
+if(amount(a)||new URLSearchParams(location.search).has("session")) await prepare(a);
 }}catch(e){target.textContent='Impossible de charger le récapitulatif.';document.getElementById('error').textContent=e.message}}
 async function prepare(item){
  const status=document.getElementById('status');
@@ -12,28 +12,31 @@ async function prepare(item){
  status.textContent='Paiement en ligne indisponible.';
  try{
   const check=await fetch('/api/checkout');
-  if(!check.ok || !(await check.json()).test)return;
-  status.textContent='Simulation Stripe · Aucun débit réel ni réservation. Utilisez uniquement une carte de test.';
+  if(!check.ok)return;
+  const {live,test}=await check.json();
+  if(!live&&!test)return;
+  if(live)button.textContent='Payer '+priceLabel(item)+' avec Stripe';
+  status.textContent=live?'Paiement sécurisé par carte. L’article sera réservé pendant environ 31 minutes.':'Simulation Stripe · Aucun débit réel ni réservation. Utilisez uniquement une carte de test.';
   if(params.has('session')){
-   status.textContent='Impossible de confirmer la simulation.';
+   status.textContent='Confirmation en attente. Vérifiez votre e-mail avant de réessayer.';
    const response=await post({session:params.get('session')});
-   if(response.ok && (await response.json()).paid)status.textContent='Paiement de test confirmé par Stripe. Aucun débit réel ni commande.';
+   if(response.ok && (await response.json()).paid)status.textContent=live?'Paiement confirmé. Votre commande est enregistrée.':'Paiement de test confirmé par Stripe. Aucun débit réel ni commande.';
    return;
   }
-  if(params.has('cancel'))status.textContent='Simulation annulée. Aucun débit. Vous pouvez réessayer avec une carte de test.';
+  if(params.has('cancel'))status.textContent=live?'Paiement interrompu. La réservation sera libérée à expiration de la session Stripe.':'Simulation annulée. Aucun débit. Vous pouvez réessayer avec une carte de test.';
   button.hidden=false;
   button.onclick=async()=>{
    button.disabled=true;
    try{
     const response=await post({cents:amount(item)});
     if(response.status===409){
-     status.textContent='Prix ou disponibilité modifiés. Rechargez la page.';
+     status.textContent='Article réservé, indisponible ou prix modifié. Rechargez la page plus tard.';
      return;
     }
     if(!response.ok)throw Error();
     location.assign((await response.json()).url);
    }catch{
-    status.textContent='Stripe est indisponible. Réessayez plus tard en mode test.';
+    status.textContent=live?'Paiement indisponible. Réessayez plus tard.':'Stripe est indisponible. Réessayez plus tard en mode test.';
     button.disabled=false;
    }
   };
