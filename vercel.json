@@ -61,5 +61,10 @@
     }
   ],
   "buildCommand": "node scripts/build-static.mjs",
-  "installCommand": ""
+  "installCommand": "",
+  "functions": {
+    "api/midnight.mjs": {
+      "includeFiles": "private/midnight.jpg"
+    }
+  }
 }

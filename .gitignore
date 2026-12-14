@@ -2,3 +2,4 @@ dist/
 .openai/
 node_modules/
 .env*
+private/
