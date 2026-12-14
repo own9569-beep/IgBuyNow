@@ -8,10 +8,17 @@ export default async function checkout(req, res) {
   const {VERCEL_ENV:env,STRIPE_TEST_CONNECTED_ACCOUNT_ID:account}=process.env;
   const live=env==='production';
   const host=live?'ig-buy-now.vercel.app':process.env.VERCEL_URL;
-  const key=live?process.env.STRIPE_SECRET_KEY:process.env.STRIPE_TEST_SECRET_KEY;
+  const key=live?process.env.STRIPE_SECRET_KEY?.trim():process.env.STRIPE_TEST_SECRET_KEY;
   if(live){
-    if(!key?.startsWith('sk_live_') || !process.env.STRIPE_WEBHOOK_SECRET?.startsWith('whsec_') ||
-       !process.env.SUPABASE_SERVICE_ROLE_KEY)return fail(503);
+    if(!key?.startsWith('sk_live_') || !process.env.STRIPE_ORDER_TOKEN)return fail(503);
+    if(!req.body?.session){
+      try{
+        const r=await fetch('https://api.stripe.com/v1/account',{headers:{Authorization:'Bearer '+key},signal:AbortSignal.timeout(6000)});
+        if(!r.ok)return fail(503);
+        const account=await r.json();
+        if(!account.charges_enabled || !account.payouts_enabled || account.capabilities?.card_payments!=='active')return fail(503);
+      }catch{return fail(503)}
+    }
   }else if(env!=='preview'||!host||!key?.startsWith('sk_test_')||!account?.startsWith('acct_'))return fail(503);
   if(req.method==='GET')return res.json({test:!live,live});
   if (req.method !== 'POST') return fail(405);

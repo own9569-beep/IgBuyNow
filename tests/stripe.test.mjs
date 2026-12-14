@@ -47,12 +47,13 @@ test('Webhook signature covers exact body and timestamp',()=>{
  assert(!valid('{}',sign(now-400),'mock'));
 });
 test('Production reserves before redirect and rejects conflicting reservations',async t=>{
- Object.assign(process.env,{VERCEL_ENV:'production',STRIPE_SECRET_KEY:'sk_live_mock',STRIPE_WEBHOOK_SECRET:'whsec_mock',SUPABASE_SERVICE_ROLE_KEY:'mock'});
+ Object.assign(process.env,{VERCEL_ENV:'production',STRIPE_SECRET_KEY:'sk_live_mock',STRIPE_WEBHOOK_SECRET:'whsec_mock',STRIPE_ORDER_TOKEN:'mock'});
  let reserved=false;
  t.mock.method(globalThis,'fetch',async (path,options)=>{
   if(path instanceof URL)return Response.json([item]);
-  if(path.endsWith('/stripe_transition')){
-   assert.equal(JSON.parse(options.body).action,'reserve');
+  if(path.endsWith('/account'))return Response.json({charges_enabled:true,payouts_enabled:true,capabilities:{card_payments:'active'}});
+  if(path.endsWith('/ig_payment')){
+   assert.equal(JSON.parse(options.body).payload.action,'reserve');
    const ok=!reserved;
    reserved=true;
    return Response.json(ok);

@@ -1,5 +1,5 @@
 import {createHmac,timingSafeEqual} from 'node:crypto';
-import {transition,confirmed} from '../lib/orders.mjs';
+import {transition,confirmed,payment} from '../lib/orders.mjs';
 
 export const config={api:{bodyParser:false}};
 export function valid(raw,signature,secret){
@@ -10,9 +10,12 @@ export function valid(raw,signature,secret){
  return fields.some(x=>/^v1=[a-f0-9]{64}$/.test(x)&&timingSafeEqual(digest,Buffer.from(x.slice(3),'hex')));
 }
 export default async function webhook(req,res){
- const secret=process.env.STRIPE_WEBHOOK_SECRET;
+
  if(req.method!=='POST')return res.status(405).end();
- if(process.env.VERCEL_ENV!=='production'||!secret)return res.status(503).end();
+ if(process.env.VERCEL_ENV!=='production'||!process.env.STRIPE_ORDER_TOKEN)return res.status(503).end();
+ if(!req.headers['stripe-signature'])return res.status(400).end();
+ const secret=await payment('signing');
+ if(!secret)return res.status(503).end();
  const chunks=[];
  let n=0;
  for await(const chunk of req){
