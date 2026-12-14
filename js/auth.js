@@ -1,3 +1,4 @@
+import './store-navigation.js';
 const $ = id => document.getElementById(id);
 const account = $('account'), modal = $('modal'), area = $('modalContent');
 import {db as client} from './client.js';

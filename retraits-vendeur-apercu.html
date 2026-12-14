@@ -1,0 +1,37 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#191822"><title>Solde et retraits · IG Buy Now</title><link rel="icon" href="/assets/favicon.svg"><link rel="stylesheet" href="./css/site.css"><link rel="stylesheet" href="./css/satin.css"><link rel="stylesheet" href="./css/seller-finance.css"></head>
+<body class="igFinance">
+<header class="topbar"><div class="topinner"><a class="brand" href="./">IG Buy <em>Now</em></a></div></header>
+<main class="finMain"><a class="finBack" href="./vendeurs.html">← Espace vendeur</a>
+<header class="finHero"><div><p class="finTag">IG SELLER STUDIO</p><h1>Solde et retraits</h1><p>Suis tes ventes, ce que prélève la plateforme et ce que tu reçois.</p></div><div class="finBadge">MODE DÉMO</div></header>
+<aside class="finWarning"><strong>Démonstration.</strong> Aucun paiement, aucun vrai retrait et aucune donnée bancaire demandée. Tous les frais affichés sont des exemples.</aside>
+<div id="finClosed" class="finPanel" hidden>Ce simulateur n’est pas accessible sur le site public. <a href="./vendeurs.html">Retour à l’espace vendeur</a></div>
+<div id="finStudio" hidden>
+<p class="finBack"><a href="./stripe-test.html">Ouvrir le test Stripe Connect →</a></p>
+<section class="finKpis" aria-label="Résumé du solde">
+ <div class="finKpi finHighlight"><span>Disponible</span><strong id="finAvailable">—</strong><small>Peut être retiré dans la démo</small></div>
+ <div class="finKpi"><span>Ventes en attente</span><strong id="finPending">—</strong><small>Pas encore retirable</small></div>
+ <div class="finKpi"><span>Retraits en cours</span><strong id="finReserved">—</strong><small>Montant réservé</small></div>
+ <div class="finKpi"><span>Retraits reçus</span><strong id="finPaid">—</strong><small>Net après frais de retrait</small></div>
+</section>
+<div class="finGrid">
+ <div>
+ <section class="finPanel" aria-labelledby="finStart"><div class="finTopline"><div><p class="finTag">01 · PROFIL</p><h2 id="finStart">Inscription vendeur</h2></div><span class="finTinyPill">Gratuite</span></div>
+ <form id="finProfile"><label>Pseudo fictif<input id="finName" placeholder="Ex. Studio Opale" autocomplete="off" minlength="3" maxlength="35" required></label><div class="finButtons"><button type="submit" class="finPrimary">Créer mon profil test</button><button type="button" class="finSecondary" id="finAuto">Utiliser un profil démo</button></div></form><p id="finProfileState" class="finSoft" role="status"></p></section>
+ <section class="finPanel" aria-labelledby="finMoves"><p class="finTag">VENTES</p><h2 id="finMoves">Détail des ventes</h2>
+ <label id="finPayerLabel">Qui paie la commission dans cet exemple ?<select id="finPayer"><option value="seller">Le vendeur : déduite de sa vente</option><option value="buyer">L’acheteur : ajoutée au prix</option></select></label>
+ <p class="finSoft" id="finCommission"></p><div id="finOrders" class="finItems"></div></section>
+ </div>
+ <div>
+ <section class="finPanel" aria-labelledby="finOut"><p class="finTag">02 · VERSEMENTS</p><h2 id="finOut">Faire un retrait</h2>
+ <div class="finMethods" role="group" aria-label="Mode de retrait"><button type="button" class="finMethod" data-method="paypal" aria-pressed="true"><span class="finPayLogo" aria-hidden="true">P</span><span><strong>PayPal</strong><small>Vers un solde PayPal</small></span></button><button type="button" class="finMethod" data-method="bank" aria-pressed="false"><span class="finBankLogo" aria-hidden="true">▥</span><span><strong>Virement bancaire</strong><small>Vers un compte bancaire</small></span></button></div>
+ <div class="finDestination"><div><strong id="finMethodName"></strong><p id="finDestinationState" class="finSoft"></p></div><button type="button" class="finSecondary" id="finConnect">Ajouter une destination test</button></div>
+ <form id="finWithdrawal"><label>Montant à retirer (€)<input id="finAmount" type="number" step="0.01" min="5" inputmode="decimal" placeholder="Minimum fictif : 5,00 €" required></label>
+ <dl class="finQuote"><div><dt>Frais de retrait simulés</dt><dd id="finFee"></dd></div><div><dt>Délai indicatif de la démo</dt><dd id="finDelay"></dd></div><div class="finNet"><dt>Montant net reçu</dt><dd id="finNet">—</dd></div></dl><button class="finPrimary" id="finReview" type="submit">Vérifier le retrait simulé</button></form>
+ <p class="finSoft" id="finStatus" role="status"></p>
+ <div class="finLinks"><a href="https://www.paypal.com/myaccount/money/" target="_blank" rel="noopener noreferrer">Ouvrir mon portefeuille PayPal ↗</a><a href="https://www.paypal.com/fr/cshelp/article/comment-virer-de-largent-depuis-mon-compte-paypal-help394" target="_blank" rel="noopener noreferrer">Transférer de PayPal vers ma banque ↗</a></div>
+ <p class="finSoft">Ces liens ouvrent PayPal, sans connexion à IG Buy Now. Un virement direct depuis la marketplace demandera un prestataire activé.</p></section>
+ <section class="finPanel" aria-labelledby="finPast"><p class="finTag">03 · SUIVI</p><h2 id="finPast">Historique des retraits</h2><div id="finHistory" class="finItems"></div></section>
+ </div>
+</div></div></main>
+<dialog id="finDialog" aria-labelledby="finDialogTitle"><h2 id="finDialogTitle">Confirmer la simulation</h2><p id="finDialogSummary"></p><p class="finSoft">Aucun fonds réel ne sera envoyé. Cette opération reste dans ce navigateur.</p><div class="finButtons"><button type="button" class="finSecondary" id="finCancel">Annuler</button><button type="button" class="finPrimary" id="finConfirm">Simuler ce retrait</button></div></dialog>
+<script type="module" src="./js/store-navigation.js"></script><script type="module" src="./js/seller-finance-demo.js"></script></body></html>

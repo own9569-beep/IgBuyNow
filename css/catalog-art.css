@@ -1,0 +1,76 @@
+.gnUniverseCard .gnUniverseVisual,.gnSubCard .gnSubArt{
+ display:block;position:relative;min-height:0;aspect-ratio:1.75;overflow:hidden;
+ border:0;border-bottom:1px solid #4d45615f;border-radius:0;background:#222337
+}
+.gnUniverseCard .catalogArt,.gnSubCard .catalogArt,.catalogServiceFrame .catalogArt{
+ width:100%;height:100%;display:block;object-fit:cover;filter:none;background:#222337
+}
+.gnUniverseLabel{padding-top:10px}
+.gnSubGrid .gnSubCard{gap:7px;min-width:0}
+.gnSubGrid .gnSubArt{width:100%;margin:0 auto;border-radius:13px}
+.catalogDisplayPrice{color:#ffdc76!important;font-weight:750;margin:4px 0 0}
+.gnSubIntro.catalogServiceIntro{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,36%);gap:clamp(16px,4vw,48px);align-items:center}
+.catalogServiceFrame{width:100%;margin:0;border:1px solid #655371;border-radius:19px;aspect-ratio:1.75;overflow:hidden;box-shadow:0 12px 35px #0a0a1480}
+.catalogServiceIntro .catalogIntroText{min-width:0}
+.catalogBrandNote{font-size:.77rem;line-height:1.5;color:var(--gn-muted);margin:16px 0 24px}
+.igAdmin .catalogMetaToolbar{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.igAdmin .catalogMetaToolbar label{min-width:min(100%,230px);margin:0;flex:1}
+.igAdmin .catalogMetaToolbar button{min-height:44px}
+.igAdmin .catalogMetaGrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+.igAdmin #catalogMetaForm{min-width:0}
+.igAdmin .catalogMetaPhoto{padding:0;overflow:hidden;margin:0}
+.igAdmin .catalogMetaPhoto img{display:block;width:100%;aspect-ratio:1.75;object-fit:cover;background:#232435}
+.igAdmin .catalogMetaPhoto figcaption{padding:15px 17px}
+.igAdmin #catalogMetaStatus[data-state=error]{color:#ffadb9}
+.igAdmin .catalogMetaButtons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+@media(max-width:650px){.gnSubIntro.catalogServiceIntro,.igAdmin .catalogMetaGrid{grid-template-columns:1fr}.catalogServiceFrame{max-width:440px}.igAdmin .catalogMetaPhoto{grid-row:1}}
+
+/* App-store style: the cover is the card, not a banner on another dark box. */
+.gnUniverseGrid .gnUniverseCard,.gnSubGrid .gnSubCard{
+ min-width:0;display:grid;gap:0;align-content:start;border:0;border-radius:0;background:transparent;box-shadow:none;
+ text-decoration:none;color:#f5f4fa
+}
+.gnUniverseGrid .gnUniverseCard:hover,.gnSubGrid .gnSubCard:hover{background:none;color:#fff4d0}
+.gnUniverseCard .gnUniverseVisual,.gnSubCard .gnSubArt{
+ width:100%;aspect-ratio:1;border-radius:clamp(12px,1.35vw,22px);border:0;
+ background:#232333;box-shadow:0 7px 17px #07071042,inset 0 0 0 1px #ffffff10;overflow:hidden
+}
+.gnUniverseCard:hover .gnUniverseVisual,.gnSubCard:hover .gnSubArt{outline:2px solid #ffdc65;outline-offset:2px}
+.gnUniverseCard .gnUniverseLabel{padding:10px 0 0;gap:4px}
+.gnUniverseCard .gnUniverseLabel strong,.gnSubCard>strong{
+ font-size:clamp(.85rem,1.35vw,1.07rem);font-weight:710;line-height:1.24;letter-spacing:-.014em
+}
+.gnUniverseCard .gnUniverseLabel small,.gnSubCard>small{font-size:.77rem;line-height:1.22;color:#b4b5c5}
+.gnUniverseCard .gnUniverseArrow{display:none}
+.gnSubGrid .gnSubCard{grid-template-rows:auto auto 1fr;padding:0;min-height:0}
+.gnSubGrid .gnSubCard>strong{margin:10px 0 0;padding:0}
+.gnSubGrid .gnSubCard>small{margin:4px 0 0;padding:0}
+.gnUniverseGrid,.igHome .gnUniverseGrid,.gnSubGrid{gap:20px 14px}
+.igHome .gnUniverseShelf{padding:18px 0 6px;border:0;background:none;box-shadow:none;margin:0 0 19px}
+.gnUniverseShelf .gnPhotoSection h2,.gnSubscriptions .gnPhotoSection h2{font-size:clamp(1.25rem,2.1vw,1.62rem)}
+.gnUniverseShelf .gnPhotoSection,.gnSubscriptions .gnPhotoSection{margin-bottom:13px}
+.catalogServiceFrame{width:min(100%,290px);justify-self:end;aspect-ratio:1;border-radius:23px}
+.igAdmin .catalogMetaPhoto img{aspect-ratio:1;object-fit:cover}
+@media(max-width:750px){
+ .gnUniverseGrid,.igHome .gnUniverseGrid,.gnSubGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 11px}
+ .gnUniverseCard .gnUniverseLabel strong,.gnSubCard>strong{font-size:.89rem}
+ .gnUniverseCard .gnUniverseLabel small,.gnSubCard>small{font-size:.72rem}
+}
+@media(max-width:650px){.catalogServiceFrame{justify-self:start;width:min(61%,220px)}}
+body.gnReady[data-market-page="universes"] .gnUniverseTools label{display:none}
+body.gnReady[data-market-page="universes"] .gnUniverseTools:not([hidden]){margin:0;min-height:0}
+body.gnReady[data-market-page="universes"] #gnUniverseStatus:not(:empty){margin:7px 0}
+body.catalogCategoryView .gnSubIntro{
+ margin:6px 0 7px;padding:12px 0 10px;background:none;border:0;box-shadow:none
+}
+body.catalogCategoryView .gnSubIntro h1{margin-top:0;font-size:clamp(1.7rem,4vw,2.7rem)}
+body.catalogCategoryView .gnSubIntro .gnKicker{display:none}
+body.catalogCategoryView .gnSubIntro #gnUniverseText{margin:5px 0 0;font-size:.88rem}
+body.catalogCategoryView #gnUniverseDirectory .gnUniverseShelf .gnPhotoSection{display:none}
+body.catalogCategoryView #gnUniverseDirectory .gnUniverseShelf{margin-top:14px}
+.gnUniverseJump a[aria-current="page"]{color:#ffdc76;border-color:#907746;background:#322934}
+@media(max-width:750px){
+ .gnUniverseJump{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px;gap:6px}
+ .gnUniverseJump a{white-space:nowrap;flex:0 0 auto;min-height:35px}
+ body.catalogCategoryView .gnSubBack{margin-bottom:0}
+}

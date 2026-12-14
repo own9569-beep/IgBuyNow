@@ -21,7 +21,7 @@ try{
    if(!data.test && !data.live)return;
    const pay=el('button',data.live?'Acheter avec Stripe':'Tester le paiement Stripe','primaryAction');
    pay.onclick=()=>location.assign('./checkout.html?id='+a.id);
-   info.append(pay);
+   pay.style.cssText='display:block;width:100%;margin-top:16px';info.append(pay);
  }).catch(()=>{});
  const favorite=el('button','♡ Ajouter aux favoris','favoriteIcon');favorite.dataset.listingId=a.id;favorite.setAttribute('aria-pressed','false');favorite.onclick=()=>window.igbnLike?.(a.id,favorite);info.append(favorite);
  layout.append(gallery,info);const description=el('section',null,'detailPanel');description.append(el('h2','Description de l’annonce'),el('p',a.description||'Contactez-nous pour obtenir les détails de ce compte.','longDescription'));root.append(layout,description);document.dispatchEvent(new Event('igbn:listings-rendered'));

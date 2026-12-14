@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><script>if(location.hostname==='ig-buy-now-dylanallon01-2211s-projects.vercel.app'){location.replace('https://ig-buy-now.vercel.app'+location.pathname+location.search+location.hash)}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IG Buy Now — Espace administrateur</title>
-<meta name="theme-color" content="#071b36">
+<meta name="theme-color" content="#1b1c2a">
 <style>
 :root{--bg:#f2f5fb;--ink:#172c4b;--muted:#718097;--stroke:#e1e7f0;--nav:#0b2140;--blue:#155bc5;--shadow:0 8px 30px rgba(14,40,79,.06);font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:320px}button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;transition:background .15s,transform .15s}button:active{transform:scale(.98)}[hidden]{display:none!important}
@@ -116,8 +116,8 @@ button.danger{color:#ffb1c2;background:#52182c;border-color:#a64666}
 #gate #gateMessage{background:#211630;border:1px solid #68468a;padding:20px;border-radius:13px;color:#dbc7eb}
 .gateBrand{color:#c06cff}
 .previewTable th{color:#d6b5f2;background:#281941}.previewTable td{border-color:#53396d}
-</style><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/icon.png"><meta property="og:site_name" content="IG Buy Now"><meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:image" content="https://ig-buy-now.vercel.app/assets/social-card.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://ig-buy-now.vercel.app/assets/social-card.png"><meta property="og:title" content="IG Buy Now — Espace administrateur"><meta name="robots" content="noindex,nofollow"></head>
-<body><a href="./moderation-vendeurs.html" style="display:block;padding:16px;background:#29143e;color:#e7c6ff">◇ Gestion des vendeurs : annonces, VIP, vérification et ventes</a>
+</style><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/icon.png"><meta property="og:site_name" content="IG Buy Now"><meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:image" content="https://ig-buy-now.vercel.app/assets/social-card.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://ig-buy-now.vercel.app/assets/social-card.png"><meta property="og:title" content="IG Buy Now — Espace administrateur"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="./css/satin.css"><link rel="stylesheet" href="./css/catalog-art.css"></head>
+<body class="igAdmin"><a class="igAdminSellerLink" href="./moderation-vendeurs.html">◇ Gestion des vendeurs : annonces, VIP, vérification et ventes</a>
 <div id="gate"><div class="gateBrand">IG <span>BUY NOW</span></div><p id="gateMessage">Vérification de votre accès privé…</p><a href="./">← Retourner à la boutique</a></div>
 <div id="dashboard" hidden>
  <aside class="side">
@@ -125,6 +125,7 @@ button.danger{color:#ffb1c2;background:#52182c;border-color:#a64666}
   <nav class="nav" aria-label="Navigation administration">
    <button type="button" class="nav-link active" data-view="overview">▦ &nbsp; Vue d'ensemble</button>
    <button type="button" class="nav-link" data-view="listings">🎮 &nbsp; Annonces</button>
+   <button type="button" class="nav-link" data-view="univers">▧ &nbsp; Fiches du catalogue</button>
    <button type="button" class="nav-link" data-view="orders">🛒 &nbsp; Demandes</button>
    <button type="button" class="nav-link" data-view="tickets">✉️ &nbsp; Messages</button>
    <button type="button" class="nav-link" data-view="likes">❤️ &nbsp; Favoris</button>
@@ -136,7 +137,7 @@ button.danger{color:#ffb1c2;background:#52182c;border-color:#a64666}
  </aside>
  <main class="workspace">
   <div class="topbar"><div><p class="eyebrow">Back office · IG Buy Now</p><h1 id="pageTitle">Vue d'ensemble</h1><p class="subtitle" id="adminIdentity">Votre espace de gestion</p></div><div class="topActions"><button type="button" id="adminBell" hidden>🔔 <span id="adminUnread"></span></button><button class="refresh" type="button" id="refreshData">⟳ Actualiser</button></div></div>
-  <p id="status" role="status" style="margin:-13px 0 18px;font-size:12px;color:#7083a0">Administration sécurisée</p>
+  <p id="status" role="status" style="margin:-13px 0 18px;font-size:12px">Administration sécurisée</p>
   <div class="view" id="view-overview">
    <div class="sectionLabel">Activité de votre boutique</div>
    <div class="kpis">
@@ -187,7 +188,7 @@ button.danger{color:#ffb1c2;background:#52182c;border-color:#a64666}
  <details class="importHelp"><summary>Format CSV attendu</summary><p>Colonnes séparées par un point-virgule, avec la première ligne :</p>
  <code>reference;jeu;titre;prix_eur;description;image_url;url_source</code><p>Seuls <strong>reference et titre</strong> sont obligatoires. Un prix vide indique une offre sur devis. Une même référence met à jour l'annonce lors des imports suivants.</p>
  </details>
- <label>Fichier CSV fournisseur<input id="supplierCsvFile" type="file" accept=".csv,text/csv" style="background:#f8fbff"></label>
+ <label>Fichier CSV fournisseur<input id="supplierCsvFile" type="file" accept=".csv,text/csv"></label>
  <label>Ou coller les lignes CSV<textarea id="supplierCsvText" rows="5" placeholder="reference;jeu;titre;prix_eur;description;image_url;url_source"></textarea></label>
  <label class="importCheck"><input id="supplierImportConsent" type="checkbox"> Je confirme disposer de l'autorisation de republier et proposer ces offres, et avoir vérifié leurs prix.</label>
  <div class="importButtons"><button id="supplierImportPreview" type="button" class="secondary">Vérifier le fichier</button><button id="supplierImportSend" type="button" class="primary" disabled>Importer les annonces vérifiées</button></div>
@@ -224,18 +225,39 @@ button.danger{color:#ffb1c2;background:#52182c;border-color:#a64666}
    <div class="viewHead"><div><h2>Centre de notifications</h2><p>Suivez les nouveaux favoris, les questions et les demandes.</p></div></div>
    <div class="panel" id="adminNotifications">Chargement…</div>
   </section>
+<section id="view-univers" class="view" hidden>
+ <div class="viewHead"><div><h2>Fiches du catalogue</h2><p>Modifie la couverture, les libellés et le prix indicatif d’une rubrique. Les annonces restent séparées.</p></div></div>
+ <div class="panel">
+  <div class="catalogMetaToolbar"><label>Rubrique à modifier<select id="catalogMetaPick"></select></label><button class="secondary" type="button" id="catalogMetaRetry">Recharger</button></div>
+  <div class="catalogMetaGrid">
+   <form id="catalogMetaForm">
+    <div class="grid"><label>Nom sur la carte<input name="display_name" maxlength="80"></label><label>Titre de la fiche<input name="title" maxlength="120"></label></div>
+    <label>Ajouter une photo<input type="file" id="catalogMetaFile" accept="image/jpeg,image/png,image/webp"></label>
+    <label>Ou coller le lien de l’image (HTTPS)<input id="catalogMetaUrl" type="url" maxlength="2048" placeholder="https://…"></label>
+    <label>Affichage du prix<select id="catalogMetaMode"><option value="none">Ne pas afficher de prix</option><option value="fixed">Prix fixe indicatif</option><option value="range">Fourchette indicative</option></select></label>
+    <div class="grid"><label hidden>Prix / minimum (€)<input type="number" id="catalogMetaMin" min="0" max="1000000" step="0.01" disabled></label><label hidden>Maximum (€)<input type="number" id="catalogMetaMax" min="0" max="1000000" step="0.01" disabled></label></div>
+    <div class="catalogMetaButtons"><button class="primary" type="submit">Enregistrer la fiche</button><button type="button" class="secondary" id="catalogMetaRestore">Remettre l’image d’origine</button></div>
+    <p id="catalogMetaStatus" class="muted" role="status" aria-live="polite"></p>
+   </form>
+   <figure class="panel catalogMetaPhoto"><img id="catalogMetaImage" width="420" height="240" alt="Aperçu du visuel de la rubrique"><figcaption><div class="sectionLabel">Aperçu de la fiche</div><h3 id="catalogMetaPreviewTitle"></h3><p class="muted" id="catalogMetaPreviewPrice"></p></figcaption></figure>
+  </div>
+ </div>
+</section>
 <section class="view" id="view-wheel" hidden><div class="viewHead"><h2>Roue hebdomadaire</h2></div><div class="panel"><p>Un tour gratuit par compte, chaque semaine (lundi à 00 h, Paris). Les gains sont des points Bits. Modifie les huit lots et leurs probabilités ci-dessous.</p><form id="wheelSettings"><label><input id="wheelEnabled" type="checkbox"> Activer la roue</label><div id="wheelRows"></div><p id="wheelAdminStatus" role="status"></p><button type="submit">Enregistrer la roue</button><button type="button" id="wheelReload">Actualiser</button></form></div></section> </main>
 </div>
 <script type="module">
+import {mountCatalogEditor} from './js/catalog-admin.js';
 import {hasPrice, priceLabel} from './js/listing-display.js';
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.0';
 const $=id=>document.getElementById(id),cfg=await fetch('./config/auth.json').then(r=>r.json()),db=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
-const viewNames=['overview','listings','orders','tickets','likes','users','notifications','wheel'];
-const names={wheel:'Roue hebdomadaire',overview:"Vue d'ensemble",listings:"Gestion des annonces",orders:"Demandes d'achat",tickets:"Messages clients",likes:"Favoris clients",users:"Gestion des utilisateurs",notifications:"Notifications"};
+let catalogEditor;
+const viewNames=['overview','listings','univers','orders','tickets','likes','users','notifications','wheel'];
+const names={univers:'Fiches du catalogue',wheel:'Roue hebdomadaire',overview:"Vue d'ensemble",listings:"Gestion des annonces",orders:"Demandes d'achat",tickets:"Messages clients",likes:"Favoris clients",users:"Gestion des utilisateurs",notifications:"Notifications"};
 function showView(view){
  if(!viewNames.includes(view))view='overview';
  for(const name of viewNames)document.getElementById('view-'+name).hidden=name!==view;
  for(const button of document.querySelectorAll('.nav-link')){const active=button.dataset.view===view;button.classList.toggle('active',active);button.setAttribute('aria-current',active?'page':'false')}
+ if(view==='univers'&&!catalogEditor){catalogEditor=mountCatalogEditor(db);catalogEditor.load()}
  $('pageTitle').textContent=names[view];history.replaceState(null,'','#'+view);
  if(view==='listings'&&document.activeElement?.id==='reset')$('listingForm').scrollIntoView({behavior:'smooth'});
  window.scrollTo({top:0,behavior:'smooth'});

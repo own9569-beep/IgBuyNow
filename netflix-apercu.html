@@ -1,0 +1,24 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#191822"><title>Netflix : comparer les vendeurs · IG Buy Now</title><link rel="icon" href="/assets/favicon.svg"><link rel="stylesheet" href="./css/site.css"><link rel="stylesheet" href="./css/satin.css"><link rel="stylesheet" href="./css/subscription-offers.css"></head>
+<body class="igSubDemo">
+<header class="topbar"><div class="topinner"><a class="brand" href="./">IG Buy <em>Now</em></a><a href="./univers.html?univers=streaming" class="demoHeaderBack">Catalogue</a></div></header>
+<main class="subMain">
+ <div class="subCrumb"><a href="./univers.html?univers=streaming">Streaming et musique</a><span aria-hidden="true">/</span><span>Netflix</span></div>
+ <header class="subHero"><img src="./assets/univers/netflix.webp" alt="" width="90" height="90"><div><p class="subOverline">IG BUY NOW · ABONNEMENTS</p><h1>Netflix</h1><p>Compare les formules, les durées et les conditions de chaque vendeur.</p></div><span class="subDemoPill">Démonstration</span></header>
+ <aside class="subBanner" id="subBanner"><strong>Aperçu de test</strong><span>Vendeurs et prix fictifs. Aucun achat ni paiement.</span></aside>
+ <div id="subUnavailable" class="subBox" hidden>Ce comparateur de démonstration n’est pas disponible sur le site public. <a href="./univers.html?univers=streaming&service=netflix">Retour à Netflix</a></div>
+ <div id="subApp" hidden class="subLayout">
+  <div class="subLeft">
+   <section class="subBox subOptions"><div class="subStep"><span>01</span><h2>Choisis ta formule</h2></div><div id="subPlans" class="subPlans" role="group" aria-label="Formules"></div><div class="subStep subDurationHead"><span>02</span><h2>Choisis la durée</h2></div><div id="subDurations" class="subDurations" role="group" aria-label="Durées"></div></section>
+   <section class="subBox subSellerBox" aria-labelledby="subSellerTitle"><div class="subSellerHeader"><div><div class="subStep"><span>03</span><h2 id="subSellerTitle" tabindex="-1">Compare les vendeurs</h2></div><p id="subCount" class="subMuted" role="status"></p></div><div class="subFilters"><label>Zone<select id="subRegion"><option value="all">Toutes</option><option>France</option><option>Europe</option><option>International</option></select></label><label>Trier par<select id="subSort"><option value="recommended">Ordre par défaut</option><option value="cheapest">Prix croissant</option><option value="fastest">Livraison rapide</option><option value="warranty">Garantie la plus longue</option></select></label></div></div>
+    <div id="subOffers" class="subOffers"></div><nav id="subPagination" class="subPagination" aria-label="Pages de vendeurs"></nav>
+   </section>
+  </div>
+  <aside class="subRight">
+   <section class="subBox subSummary" aria-label="Offre sélectionnée"><p class="subOverline">RÉCAPITULATIF</p><h2>Ton offre</h2><div id="subSummary" aria-live="polite"></div><button id="subReview" class="subAction" type="button">Voir le récapitulatif</button><small class="subMuted">Simulation uniquement. Aucun paiement ne sera demandé.</small></section>
+   <a class="subStudioLink" id="subStudioLink" href="./offres-demo-vendeur.html"><span>MODE VENDEUR</span><strong>Tester les tarifs par durée</strong><b aria-hidden="true">↗</b></a>
+  </aside>
+ </div>
+ <p class="subFine">IG Buy Now est indépendant. Les noms et visuels identifient le service et ne signalent aucun partenariat.</p>
+</main>
+<dialog id="subDialog" class="subDialog" aria-labelledby="subDialogTitle"><div class="subDialogHead"><div><p class="subOverline">DÉMONSTRATION</p><h2 id="subDialogTitle">Récapitulatif de l’offre</h2></div><button type="button" class="subClose" aria-label="Fermer le récapitulatif">✕</button></div><div id="subDialogDetails"></div><p class="subBanner">Aucune commande réelle. Aucun paiement, compte ou identifiant n’est demandé.</p></dialog>
+<script type="module" src="./js/store-navigation.js"></script><script type="module" src="./js/subscription-offers.js"></script></body></html>
