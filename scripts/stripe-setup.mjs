@@ -1,7 +1,7 @@
 import {payment} from '../lib/orders.mjs';
 
 const key=process.env.STRIPE_SECRET_KEY?.trim();
-if(!key?.startsWith('sk_live_'))throw Error('Stripe: '+(!key?'missing':key.startsWith('pk_')?'publishable key':key.startsWith('sk_test_')?'test secret':key.startsWith('rk_live_')?'restricted key':'invalid format'));
+if(!/^[sr]k_live_.+/.test(key))throw Error('Stripe: '+(!key?'missing':key.startsWith('pk_')?'publishable key':key.startsWith('sk_test_')?'test secret':'invalid format'));
 const url='https://ig-buy-now.vercel.app/api/stripe-webhook';
 const events=['checkout.session.completed','checkout.session.expired'];
 async function stripe(path,body){

@@ -10,7 +10,7 @@ export default async function checkout(req, res) {
   const host=live?'ig-buy-now.vercel.app':process.env.VERCEL_URL;
   const key=live?process.env.STRIPE_SECRET_KEY?.trim():process.env.STRIPE_TEST_SECRET_KEY;
   if(live){
-    if(!key?.startsWith('sk_live_') || !process.env.STRIPE_ORDER_TOKEN)return fail(503);
+    if(!/^[sr]k_live_.+/.test(key) || !process.env.STRIPE_ORDER_TOKEN)return fail(503);
     if(!req.body?.session){
       try{
         const r=await fetch('https://api.stripe.com/v1/account',{headers:{Authorization:'Bearer '+key},signal:AbortSignal.timeout(6000)});
