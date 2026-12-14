@@ -1,6 +1,5 @@
-import {createRequire} from 'node:module';
+import config from '../config/auth.json' with {type:'json'};
 import {amount} from '../js/stripe-price.mjs';
-const config = createRequire(import.meta.url)('../config/auth.json');
 
 export default async function checkout(req, res) {
   res.setHeader('Cache-Control', 'no-store');
