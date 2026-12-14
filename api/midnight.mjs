@@ -16,7 +16,7 @@ export default async function handler(req,res){
  if(!req.headers['content-type']?.startsWith('application/json'))return fail(415);
  const key=process.env.STRIPE_SECRET_KEY?.trim();
  if(process.env.VERCEL_ENV!=='production'|| !/^[sr]k_live_.+/.test(key))return fail(503);
- const headers={Authorization:'Bearer '+key};
+ const headers={'Stripe-Version':'2025-03-31.basil',Authorization:'Bearer '+key};
  const {action,session}=req.body||{};
  try{
   if(action==='buy'){
@@ -33,7 +33,7 @@ export default async function handler(req,res){
     'line_items[0][price_data][product_data][description]':'852 × 1847 px · Usage personnel · Téléchargement au retour sur IG Buy Now'
    });
    const r=await fetch(stripe,{method:'POST',headers,body});
-   if(!r.ok){console.error('Checkout Midnight HTTP',r.status);return fail(502)}
+   if(!r.ok){const {error}=await r.json();console.error('Checkout Midnight HTTP',r.status,error?.code,error?.param,error?.message?.replace(/[a-zA-Z0-9_]{15,}/g,'…')?.slice(0,240));return fail(502)}
    const s=await r.json();
    if(!s.livemode||s.amount_total!==50||s.currency!=='eur'||new URL(s.url).origin!=='https://checkout.stripe.com')return fail(502);
    return res.json({url:s.url});

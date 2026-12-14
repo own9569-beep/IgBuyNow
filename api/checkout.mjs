@@ -26,7 +26,7 @@ export default async function checkout(req, res) {
   const {id, session, cents} = req.body || {};
   if (typeof id !== 'string' || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)) return fail(400);
   const stripe = 'https://api.stripe.com/v1/checkout/sessions';
-  const headers = {Authorization:'Bearer '+key, ...(!live && {'Stripe-Account':account})};
+  const headers = {'Stripe-Version':'2025-03-31.basil',Authorization:'Bearer '+key, ...(!live && {'Stripe-Account':account})};
   try {
     if (session !== undefined) {
       if (typeof session !== 'string' || !/^cs_(test|live)_[a-zA-Z0-9]+$/.test(session) || !session.startsWith(live?'cs_live_':'cs_test_')) return fail(400);
