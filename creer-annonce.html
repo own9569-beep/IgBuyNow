@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Générateur gratuit d’annonce gaming | IG Buy Now</title>
+<meta name="description" content="Rédige ton annonce gaming en français avec un modèle gratuit. Indique ton jeu, ton offre et ton prix, puis copie ton texte sans inscription.">
+<link rel="canonical" href="https://ig-buy-now.vercel.app/creer-annonce.html">
+<meta property="og:title" content="Ton annonce gaming en quelques lignes">
+<meta property="og:description" content="Prépare un texte clair, prêt à copier. Gratuit et sans inscription.">
+<meta property="og:image" content="https://ig-buy-now.vercel.app/assets/annonce-social.png">
+<meta property="og:url" content="https://ig-buy-now.vercel.app/creer-annonce.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/favicon.svg"><link rel="stylesheet" href="./css/satin.css">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fafafa;background:#101113}
+header,main{max-width:1060px;margin:auto;padding:22px clamp(18px,4vw,36px)}
+header{display:flex;justify-content:space-between;border-bottom:1px solid #343539}
+a{color:inherit;text-decoration:none;font-weight:700}em,small,a:hover{color:#ffda46;font-style:normal}
+small{font-size:.77rem;letter-spacing:.13em;font-weight:750}
+h1{font-size:clamp(2rem,5vw,3.8rem);line-height:1.04;margin:16px 0}
+p{color:#c3c4cb;line-height:1.55}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:26px 0}
+section{min-width:0;background:#1a1b1e;padding:clamp(16px,3vw,30px);border:1px solid #36373c;border-radius:18px}
+label{display:block;font-weight:600;margin-bottom:16px}label:last-child{margin:0}
+input,textarea,button,.cta{display:block;width:100%;margin-top:8px;padding:13px;border-radius:10px;font-size:16px;border:1px solid #494a4e;background:#111214;color:white;line-height:1.4}
+textarea{resize:vertical}button,.cta{text-align:center;font-weight:700;cursor:pointer}
+button{color:#111;background:#ffda46;border:0}button:hover{background:#ffea90}
+output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;margin:22px 0;user-select:all}
+#status{font-size:.9rem}h2{font-size:1.26rem;margin-top:30px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}header{font-size:.92rem}}
+</style></head>
+<body><header><a href="./">IG Buy <em>Now</em></a><a href="./marche.html">Voir le marché →</a></header>
+<main><small>OUTIL VENDEUR · GRATUIT</small>
+<h1>Prépare ton <em>annonce gaming.</em></h1>
+<p>Remplis les champs et copie ton texte. Aucune inscription nécessaire. Rien ne sera publié automatiquement.</p>
+<div class="grid"><section aria-label="Ton offre">
+<label>Jeu<input id="game" maxlength="60" placeholder="Ex. Rocket League"></label>
+<label>Ce que tu proposes<input id="offer" maxlength="100" placeholder="Ex. Coaching individuel de 45 min"></label>
+<label>Prix ou tarif<input id="price" maxlength="45" placeholder="Ex. 12 € la séance"></label>
+<label>Détails et disponibilités<textarea id="details" maxlength="900" rows="3" placeholder="Ex. Analyse d’une partie en visio et exercices personnalisés. Disponible le samedi."></textarea></label>
+</section>
+<section><small id="preview">EXEMPLE D’ANNONCE</small>
+<output id="result"></output>
+<button id="copy">Copier le texte</button><div role="status" id="status"></div>
+<a class="cta" href="./vendeurs.html">Ouvrir mon espace vendeur →</a>
+<p>Colle ton texte dans une nouvelle annonce. Les offres sont vérifiées avant publication.</p>
+</section></div>
+<h2>Comment rédiger une bonne annonce gaming ?</h2>
+<p>Indique le jeu, la plateforme, la durée et ce que l’acheteur recevra. Par exemple, pour une séance de coaching, précise le niveau visé et le nombre de parties analysées. Ajoute une capture de ton travail avec l’accord des personnes concernées.</p>
+<p>Respecte les règles du jeu et du marché. Garde tes identifiants, tes coordonnées bancaires et tes codes de connexion privés.</p>
+</main><script>
+const byId=id=>document.getElementById(id);
+const result=byId('result'),statusLine=byId('status');
+function update(){
+ const values=['game','offer','price','details'].map(id=>byId(id).value.trim());
+ const empty=!values.some(Boolean);
+ const [game,offer,price,details]=empty?['Rocket League','Coaching individuel de 45 min','12 € la séance','Analyse d’une partie en visio et exercices personnalisés. Disponible le samedi.']:values;
+ byId('preview').textContent=empty?'EXEMPLE D’ANNONCE':'TON ANNONCE';
+ result.textContent=[[game,offer].filter(Boolean).join(' — '),details,price&&'Tarif de '+price,'Contacte-moi via la messagerie IG Buy Now pour en discuter.'].filter(Boolean).join('\n\n');
+ statusLine.textContent='';
+}
+document.addEventListener('input',update);update();
+byId('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(result.textContent);statusLine.textContent='Texte copié !'}
+ catch{const range=document.createRange();range.selectNodeContents(result);const sel=getSelection();sel.removeAllRanges();sel.addRange(range);statusLine.textContent='Sélectionne « Copier » dans le menu.'}
+};
+</script></body></html>

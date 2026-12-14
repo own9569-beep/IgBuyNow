@@ -105,3 +105,58 @@ body :is(input[type=checkbox],input[type=radio]){accent-color:var(--satin-gold)}
 .igAdmin .userTag:not(.ok,.bad,.warn){background:#34354b;color:#e3e1f1}
 .igAdmin .viewHead p{color:var(--satin-muted)}
 @media(max-width:760px){.igAdmin .side{border-radius:0 0 22px 22px}.igAdmin .nav-link{min-height:44px}.igAdmin .panel{padding:16px}}
+
+/* Graphite et citron · repères communs */
+:root{
+ --satin-ink:#f7f7f5;--satin-muted:#bbbdc4;--satin-line:#343539;--satin-well:#111214;
+ --satin-gold:#ffda46;--satin-room:#101113;--satin-surface:linear-gradient(145deg,#222326,#1b1c1f);
+ --satin-pane:#191a1d;--satin-goldplate:#ffda46;--satin-curve:16px;--satin-control:11px;
+ --satin-glint:0 6px 20px #0002;--satin-outline:inset 0 1px #ffffff08;
+ --gn-bg:#101113;--gn-black:#0c0d0e;--gn-raised:#26272b;--gn-surface:#1b1c1f
+}
+html{background:var(--gn-bg);scroll-padding-top:120px}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body :is(button,input,textarea,select){font-family:inherit}
+body :is(h1,h2,h3){text-wrap:balance;letter-spacing:-.032em}
+body p{text-wrap:pretty}
+::selection{background:#ffdf60;color:#131313}
+body :focus-visible{outline:3px solid #ffdc53;outline-offset:3px}
+body .topbar,body.gnReady .topbar,.gnDrawer .gnDrawerTop{background:#121315f7;border-color:var(--satin-line);box-shadow:0 3px 15px #0002}
+body .topbar :is(.accountButton,.iconButton,.topSearch,.gnSearch,.gnBurger),body .gnDrawerItem{background:#202124;border-color:#393a3e;border-radius:11px}
+body .topbar :is(.selected,[aria-current=page]),body .gnDrawerItem:is(:hover,[aria-current=page]){background:#ffda4614;color:#ffdf60}
+body .topbar .accountButton{font-weight:650;letter-spacing:0}
+body .topbar .brand em{color:var(--satin-gold)}
+body footer{background:#0d0e10;border-top:1px solid #303134;color:var(--satin-muted);line-height:1.75}
+body footer a:hover{color:var(--satin-gold)}
+body .gnCTA,body .gnDrawerSell,body[data-market-page] .marketButton:not(.secondary,.danger){box-shadow:none;border-radius:11px;color:#121212;background:#ffda46}
+body .gnCTA:hover,body[data-market-page] .marketButton:not(.secondary,.danger):hover{background:#ffe575}
+body[data-market-page] :is(.marketEditionHero,.sellerMast,.sellerLanding),.igHome .gnPhotoSeller{background:linear-gradient(115deg,#222327,#191a1d 68%,#302c20);border-color:#3a3b3e}
+body[data-market-page] :is(.marketPanel,.marketForm,.marketEditionFilters,.marketFilters,.marketAdminRow,.sellerFieldset,.sellerOfferEditor,.gnUniverseTools),body .modal .panel{border-color:var(--satin-line)}
+body :is(.marketForm,.marketEditionFilters,.marketFilters,.modal,.gnUniverseTools,.sellerOfferEditor) :is(input:not([type=checkbox],[type=radio]),select,textarea){background:#101113;border-color:#434449;color:#f6f6f6}
+body .marketDetail .marketButton{margin:4px 6px 4px 0}
+body .marketCard :is(h2,h3),body .marketDetail h1{overflow-wrap:anywhere}
+body .marketPanel p,body .marketDescription{line-height:1.6}
+.igHome .gnPhotoGrid{gap:clamp(10px,1.3vw,18px)}
+.igHome .gnPhotoGrid .gnPhotoTile{position:relative;display:grid;align-content:space-between;gap:22px;padding:clamp(14px,1.65vw,23px);background:linear-gradient(135deg,#242529,#191a1d);border:1px solid #38393d;box-shadow:none}
+.igHome .gnPhotoTile .gnPhotoLabel{background:none;border:0;padding:0}
+.categoryMark{display:grid;place-items:center;width:52px;height:52px;border-radius:15px;color:var(--satin-gold);background:#ffda4610;border:1px solid #ffda4629}
+.gnPhotoGrid .gnPhotoLabel i{position:absolute;top:17px;right:16px;color:#bbbcc2}
+.gnPhotoGrid .gnPhotoLabel strong{font-size:clamp(1rem,1.5vw,1.24rem);letter-spacing:-.03em}
+.gnPhotoGrid .gnPhotoLabel small{margin-top:3px;color:#c1c2c7;font-size:.81rem}
+.igHome .gnPhotoGrid .gnPhotoTile:is(:focus-visible,:hover){border-color:#ffda46;background:#242527}
+.gnPhotoTile:is(:hover,:focus-visible) .categoryMark{background:#ffda46;color:#161616}
+.gnPhotoDirect svg{vertical-align:middle}
+@media(prefers-reduced-motion:no-preference){
+ .categoryMark,.marketCards .marketCard,.gnPhotoGrid .gnPhotoTile,.gnUniverseGrid .gnUniverseCard{transition:transform .18s ease,border-color .18s,background-color .18s}
+ @media(hover:hover){.marketCards .marketCard:hover,.gnPhotoGrid .gnPhotoTile:hover,.gnUniverseGrid .gnUniverseCard:hover{transform:translateY(-3px)}}
+}
+@media(max-width:750px){
+ body :is(.topSearch,.gnSearch,.marketForm,.marketEditionFilters,.modal) :is(input,textarea,select){font-size:16px}
+ .igHome .gnPhotoGrid .gnPhotoTile{gap:15px;padding:13px;border-radius:14px;align-content:start}
+ .categoryMark{width:42px;height:42px;border-radius:12px}
+ .categoryMark svg{width:29px;height:29px}
+ .gnPhotoGrid .gnPhotoLabel small{font-size:.74rem;line-height:1.35}
+ .igHome .gnPhotoSection h2{font-size:1.17rem}
+ .igHome .gnPhotoSection a{white-space:nowrap}
+ .igHome .gnPhotoDirect{flex-wrap:wrap}
+}
