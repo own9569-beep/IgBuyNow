@@ -60,7 +60,7 @@ export default async function handler(req,res) {
      if(!start)return send('bank');
      const names=(await stripe('identity/verification_sessions/'+doc.id+'?expand[]=verified_outputs')).verified_outputs;
      if(!names?.first_name||!names?.last_name)return send('support');
-     const account=await stripe('accounts',{type:'express',country:'FR',business_type:'individual',
+     const account=await stripe('accounts',{type:'express',...(user.email?{email:user.email}:{}),country:'FR',business_type:'individual',
        'individual[first_name]':names.first_name,'individual[last_name]':names.last_name,
        'capabilities[transfers][requested]':'true','metadata[seller]':uid},'express-'+uid);
      row=await save('account',account.id);
@@ -74,7 +74,7 @@ export default async function handler(req,res) {
    if(a.details_submitted && a.requirements?.pending_verification?.length && !a.requirements?.currently_due?.length)return send('review');
    if(!start)return send('bank');
    const link=await stripe('account_links',{account:a.id,type:'account_onboarding',
-     return_url:back,refresh_url:back,'collection_options[fields]':'eventually_due'});
+     return_url:back,refresh_url:back,'collection_options[fields]':'currently_due'});
    return redirect(link.url);
  }catch(e){
    console.error('Seller onboarding',/^HTTP \d+$/.test(e.message)?e.message:'unavailable');

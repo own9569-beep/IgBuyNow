@@ -38,7 +38,7 @@ function pitch(){
  const jump=link('Ouvrir mon espace vendeur','./vendeurs.html#seller-start','marketButton');
  jump.onclick=e=>{e.preventDefault();const start=$('seller-start');start?.scrollIntoView({block:'start'});start?.focus();if(!user)$('account').click()};
  copy.append(append(node('div',null,'sellerHeroActions'),jump,link('Préparer mon annonce','./creer-annonce.html')),
-  node('p','0 € pour commencer · Sans abonnement · Sans carte','sellerFootnote'));
+  node('p','0 € pour commencer · Sans abonnement · Sans carte bancaire','sellerFootnote'));
  const mock=node('div',null,'sellerHeroCard');
  mock.append(node('span','LE PARCOURS VENDEUR','sellerKicker'));
  for(const [n,title,desc] of [['01','Vérifiez votre identité','Préparez une pièce d’identité et votre IBAN pour Stripe.'],['02','Ouvrez votre boutique','Choisissez un pseudo et préparez vos annonces.'],['03','Répondez aux demandes','Discutez avec les acheteurs depuis votre espace.']]){
@@ -96,35 +96,47 @@ async function stripeCheck(start=false){
  return r.json();
 }
 async function stripeGate(target){
- const gate=panel('Identité et compte bancaire');
- gate.id='seller-start';gate.tabIndex=-1;
- const message=node('p','Consultation de votre dossier…');
+ const gate=panel();
+ gate.id='seller-start';gate.tabIndex=-1;gate.classList.add('sellerJoin');
+ const label=node('span','Ouverture de boutique','sellerKicker');
+ const title=node('h2','Chargement de votre dossier…');
+ const message=node('p');
  message.setAttribute('role','status');
  const button=node('button','Continuer','marketButton');
  button.disabled=true;
- const privacy=link('Confidentialité chez Stripe','https://stripe.com/fr/privacy');
- gate.append(node('p','Pour les particuliers en France. Préparez votre carte d’identité ou votre passeport, puis votre IBAN en euros. Stripe vérifiera votre identité et vous demandera de confirmer votre nom légal.'),
- node('p','Les justificatifs et l’IBAN sont saisis chez Stripe. IG Buy Now conserve les références du dossier et la date de validation. Les versements du marché restent indisponibles.','marketMuted'),
- privacy,message,button);
+ const details=node('details');
+ details.append(node('summary','Comment sont utilisées mes données ?'),
+   node('p','Stripe vérifie votre pièce d’identité et recueille votre IBAN. IG Buy Now utilise votre nom vérifié pour préremplir votre dossier et conserve les références Stripe et la date de validation.'),
+   link('Confidentialité chez Stripe','https://stripe.com/fr/privacy'));
+ gate.append(label,title,message,button,node('p','Vous pouvez reprendre ici avec le même compte. Les versements du marché ne sont pas encore disponibles.','marketMuted'),details);
  target.append(gate);
  if(params.has('stripe'))gate.focus();
  const steps={
-   identity:['Étape 1 sur 2 · Justificatif d’identité','Vérifier mon identité sur Stripe'],
-   bank:['Étape 2 sur 2 · Coordonnées bancaires et informations légales','Continuer sur Stripe'],
-   review:['Stripe examine votre dossier. Vous pouvez revenir plus tard.','Actualiser'],
-   canceled:['Vérification annulée. Réessayez demain.','Actualiser'],
-   support:['Votre dossier nécessite une intervention. Contactez le support.','Actualiser'],
-   ready:['Votre dossier Stripe est validé.','Actualiser']
+   identity:['1','Vérifiez votre identité','Particuliers en France · Prenez votre carte d’identité ou votre passeport. Gardez votre IBAN pour la suite.','Vérifier mon identité sur Stripe'],
+   bank:['2','Ajoutez votre IBAN','Identité validée. Confirmez vos informations sur Stripe et indiquez votre compte bancaire en euros.','Continuer sur Stripe'],
+   review:['','Vérification en cours','Stripe examine votre dossier. Vous pouvez fermer cette page et revenir plus tard.','Vérifier le statut'],
+   canceled:['','Vérification annulée','Revenez demain pour démarrer une nouvelle vérification.','Actualiser'],
+   support:['','Besoin d’aide ?','Contactez le support du site pour débloquer votre dossier.','Actualiser'],
+   ready:['','Dossier validé','Votre compte Stripe est prêt.','Actualiser']
  };
+ let timer,attempts=0;
  async function check(start){
+  clearTimeout(timer);
   button.disabled=true;
+  button.textContent=start?'Ouverture de Stripe…':'Vérification…';
   try{
    const state=await stripeCheck(start);
+   if(!gate.isConnected)return false;
    if(state.url){location.assign(state.url);return false}
    if(state.step==='ready'&&!profile){gate.remove();return true}
-   [message.textContent,button.textContent]=steps[state.step];
+   const [number,heading,info,cta]=steps[state.step];
+   label.textContent=number?'Étape '+number+' sur '+(profile?2:3):'Stripe';
+   title.textContent=heading;message.textContent=info;button.textContent=cta;
+   if(state.step==='review'&&attempts++<6)timer=setTimeout(async()=>{
+     if(gate.isConnected&&!document.hidden&&await check(false))await seller()
+   },10000);
    button.onclick=async()=>{if(await check(['identity','bank'].includes(state.step)))await seller()};
-  }catch(e){message.textContent=e.message;button.textContent='Réessayer';button.onclick=()=>seller()}
+  }catch(e){title.textContent='Vérification interrompue';message.textContent=e.message;button.textContent='Réessayer';button.onclick=()=>seller()}
   finally{button.disabled=false}
   return false;
  }
@@ -133,20 +145,22 @@ async function stripeGate(target){
 async function seller(){
  root.replaceChildren();await own();
  if(!profile){
-  pitch();if(!await stripeGate(root))return;const p=panel('Ouvrir mon espace vendeur'),f=node('form',null,'marketForm');p.id='seller-start';p.tabIndex=-1;p.classList.add('sellerJoin');
+  if(!await stripeGate(root))return;const p=panel('Choisissez votre pseudo'),f=node('form',null,'marketForm');p.id='seller-start';p.tabIndex=-1;p.classList.add('sellerJoin');
   const name=input(f,'Pseudo public',{required:true,max:40,name:'nickname'});name.minLength=3;
-  const bio=input(f,'Présentation publique (facultatif)',{type:'textarea',max:1000});
+  p.prepend(node('span','Étape 3 sur 3','sellerKicker'));
+  name.autocomplete='nickname';name.placeholder='3 à 40 caractères';
+  p.append(node('p','Ce nom sera visible sur le marché. Vous pourrez ajouter une présentation plus tard.'));
   const consent=node('label',null,'checkLabel'),check=node('input');check.type='checkbox';check.required=true;
   consent.append(check,node('span','Je dispose des droits nécessaires sur mes offres et j’accepte la modération. Je ne publie aucun identifiant, mot de passe ni donnée privée.'));
   const submit=node('button','Ouvrir ma boutique gratuitement','marketButton');submit.type='submit';f.append(consent,submit);
-  f.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{if((await stripeCheck()).step!=='ready')return seller();await result(db.from('seller_profiles').insert({id:user.id,nickname:name.value.trim(),bio:bio.value.trim()}));history.replaceState(null,'','#overview');await seller();notice('Votre boutique gratuite est prête. Vous pouvez créer votre première annonce.')}catch(e){notice(e.message,true)}finally{submit.disabled=false}};
-  p.append(f);root.append(p);return;
+  f.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{if((await stripeCheck()).step!=='ready')return seller();await result(db.from('seller_profiles').insert({id:user.id,nickname:name.value.trim(),bio:''}));history.replaceState(null,'','#overview');await seller();notice('Votre boutique gratuite est prête. Vous pouvez créer votre première annonce.')}catch(e){notice(e.message,true)}finally{submit.disabled=false}};
+  p.append(f);root.append(p);p.focus();return;
  }
  const [listings,threadResult]=await Promise.all([
   result(db.from('market_listings').select(fields).eq('seller_id',user.id).order('created_at',{ascending:false})),
   db.from('market_threads').select('id,created_at,market_listings(title)',{count:'exact'}).eq('seller_id',user.id).order('created_at',{ascending:false}).limit(12)
  ]);
- let current=sellerTabValue();
+ let current=params.has('stripe')&&location.hash==='#seller-start'?'finance':sellerTabValue();
  const shell=node('div',null,'sellerShell');
  const rail=node('aside',null,'sellerRail');rail.append(node('span','IG SELLER STUDIO','sellerKicker'));
  const nav=node('nav',null,'sellerNav');nav.setAttribute('aria-label','Menu vendeur');
@@ -276,5 +290,5 @@ async function moderation(){root.replaceChildren();const admin=await result(db.f
  const reports=await result(db.from('market_reports').select('id,listing_id,reason,created_at').order('created_at',{ascending:false}).limit(100)),rp=panel('Signalements');for(const r of reports)rp.append(append(node('div',null,'marketAdminRow'),link('Voir l’annonce',`./offre.html?id=${r.listing_id}`),node('p',r.reason),node('small',date(r.created_at))));if(!reports.length)rp.append(node('p','Aucun signalement.'));root.append(rp)
 }
 $('close').onclick=()=>$('modal').classList.remove('show');$('modal').onclick=e=>{if(e.target===$('modal'))$('modal').classList.remove('show')};document.addEventListener('keydown',e=>{if(e.key==='Escape')$('modal').classList.remove('show')});
-async function render(){clearInterval(chatTimer);try{user=(await db.auth.getUser()).data.user;root.replaceChildren();if(page==='market')await market();else if(page==='profile')await publicProfile();else if(page==='detail')await detail();else if(!user){if(page==='seller'){pitch();addFinancePreview()}login()}else if(page==='seller'){if(params.has('stripe'))location.hash='finance';await seller()}else if(page==='messages')await messages();else if(page==='moderation')await moderation()}catch(e){notice(e.message,true);if(!root.children.length)root.append(node('p','Impossible de charger cet espace. Réessayez ou revenez au marché.','marketEmpty'),link('Retour au marché','./marche.html'))}}
+async function render(){clearInterval(chatTimer);try{user=(await db.auth.getUser()).data.user;root.replaceChildren();if(page==='market')await market();else if(page==='profile')await publicProfile();else if(page==='detail')await detail();else if(!user){if(page==='seller'){pitch();addFinancePreview()}login()}else if(page==='seller'){await seller()}else if(page==='messages')await messages();else if(page==='moderation')await moderation()}catch(e){notice(e.message,true);if(!root.children.length)root.append(node('p','Impossible de charger cet espace. Réessayez ou revenez au marché.','marketEmpty'),link('Retour au marché','./marche.html'))}}
 await render();db.auth.onAuthStateChange((event,session)=>{if((session?.user?.id||null)!==(user?.id||null)){user=session?.user||null;setTimeout(render,0)}});window.addEventListener('pagehide',()=>clearInterval(chatTimer));

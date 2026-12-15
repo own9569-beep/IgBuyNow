@@ -14,7 +14,7 @@ test('Contrôle serveur et parcours Stripe simulé',async t=>{
  const doc={id:'vs_a',metadata:a.metadata,livemode:true,status:'requires_input',url:'https://verify.stripe.com/mock'};
  t.mock.method(global,'fetch',async(url,opts)=>{
    const response=data=>({ok:true,json:async()=>data});
-   if(url.endsWith('/auth/v1/user'))return response({id:'one',email_confirmed_at:'yes'});
+   if(url.endsWith('/auth/v1/user'))return response({id:'one',email:'seller@example.org',email_confirmed_at:'yes'});
    if(url.endsWith('/rpc/ig_seller_connect')){
     assert.equal(opts.headers.authorization,'Bearer mock');
     const {op,value,uid}=JSON.parse(opts.body);
@@ -26,6 +26,8 @@ test('Contrôle serveur et parcours Stripe simulé',async t=>{
    }
    if(url.includes('expand[]'))return response({verified_outputs:{first_name:'A',last_name:'B'}});
    if(url.includes('verification_sessions'))return response(doc);
+   if(url.endsWith('account_links'))assert.equal(opts.body.get('collection_options[fields]'),'currently_due');
+   if(url.endsWith('/accounts'))assert.equal(opts.body.get('email'),'seller@example.org');
    if(url.endsWith('account_links'))return response({url:'https://connect.stripe.com/mock'});
    if(url.includes('/accounts'))return response(a);
    throw Error('unexpected');
