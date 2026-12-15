@@ -25,3 +25,22 @@ if(!endpoint && !secret && !list.has_more){
 if(!endpoint?.livemode || endpoint.status!=='enabled'|| !events.every(e=>endpoint.enabled_events.includes(e)) ||
  !(await payment('signing'))?.startsWith('whsec_'))throw Error('Check webhook configuration');
 console.log('Stripe live webhook ready');
+
+// A functioning Checkout account does not guarantee Identity or Connect access.
+for (const [service,path] of [['Identity','identity/verification_sessions'],['Connect','accounts']]) {
+ try {
+  const response=await fetch('https://api.stripe.com/v1/'+path+'?limit=1',{
+   headers:{Authorization:'Bearer '+key},redirect:'error',signal:AbortSignal.timeout(6000)
+  });
+  let reason='unknown';
+  if(response.ok){await response.body?.cancel();reason='readable'}
+  else {
+   const {error}=await response.json();
+   const msg=error?.message||'';
+   if(/restricted key|permissions? for|key provided|does not have.*permission/i.test(msg))reason='key_permissions';
+   else if(/sign up|activate|onboard|dashboard|enable|not.*access|apply for/i.test(msg))reason='product_setup';
+   else if(/^[a-z_]{2,55}$/.test(error?.code||''))reason=error.code;
+  }
+  console.log('Seller check',service,response.status,reason,key.startsWith('rk_')?'restricted':'standard');
+ } catch {console.warn('Seller check',service,'unavailable')}
+}

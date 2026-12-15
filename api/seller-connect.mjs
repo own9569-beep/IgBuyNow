@@ -21,7 +21,11 @@ export default async function handler(req,res) {
  const apikey=config.supabaseAnonKey;
  async function call(url,headers,body){
    const r=await fetch(url,{headers,method:body?'POST':'GET',body,redirect:'error',signal:AbortSignal.timeout(7000)});
-   if(!r.ok)throw Error('HTTP '+r.status);
+   if(!r.ok){
+     const service=url.startsWith('https://api.stripe.com/v1/identity/')?'identity':
+       url.startsWith('https://api.stripe.com/v1/')?'connect':'database';
+     throw Object.assign(Error('HTTP '+r.status),{service,status:r.status});
+   }
    return r.json();
  }
  let user;
@@ -77,7 +81,9 @@ export default async function handler(req,res) {
      return_url:back,refresh_url:back,'collection_options[fields]':'currently_due'});
    return redirect(link.url);
  }catch(e){
-   console.error('Seller onboarding',/^HTTP \d+$/.test(e.message)?e.message:'unavailable');
+   console.error('Seller onboarding',e.service||'network',/^HTTP \d+$/.test(e.message)?e.message:'unavailable');
+   if(e.status===403&&['identity','connect'].includes(e.service))
+     return res.status(503).json({error:true,code:e.service+'_access'});
    return fail(502);
  }
 }

@@ -46,3 +46,21 @@ test('Contrôle serveur et parcours Stripe simulé',async t=>{
  assert.ok(row.accepted);
  doc.metadata={seller:'other'};assert.equal(await run(),403);
 });
+test('Refus Stripe Identity à la création, sans exposer la réponse Stripe ni valider le profil',async t=>{
+ const env=process.env;
+ t.after(()=>{process.env=env});
+ process.env={VERCEL_ENV:'production',STRIPE_SECRET_KEY:'rk_live_mock',STRIPE_ORDER_TOKEN:'mock'};
+ const writes=[];
+ t.mock.method(global,'fetch',async(url,opts)=>{
+  if(url.endsWith('/auth/v1/user'))return {ok:true,json:async()=>({id:'demo',email_confirmed_at:'yes'})};
+  if(url.endsWith('/rpc/ig_seller_connect')){
+   writes.push(JSON.parse(opts.body).op);return {ok:true,json:async()=>null};
+  }
+  assert.ok(url.endsWith('/identity/verification_sessions'));
+  return {ok:false,status:403,json:async()=>({error:{message:'confidential'}})};
+ });
+ const r=await handler({method:'POST',headers:{authorization:'Bearer demo'},body:{start:true}},
+  {setHeader(){},status(s){this.s=s;return this},json(body){return {status:this.s,body}}});
+ assert.deepEqual(r,{status:503,body:{error:true,code:'identity_access'}});
+ assert.deepEqual(writes,['read']);
+});

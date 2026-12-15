@@ -92,6 +92,13 @@ function offerManager(listings,newOffer){
 async function stripeCheck(start=false){
  const token=(await db.auth.getSession()).data.session?.access_token;
  const r=await fetch('/api/seller-connect',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({start})});
+ if(r.status===503){
+   const {code}=await r.json().catch(()=>({}));
+   if(code==='identity_access'||code==='connect_access'){
+     const service=code==='identity_access'?'Stripe Identity':'Stripe Connect';
+     throw Object.assign(Error('Le site doit rétablir son accès à '+service+'. Votre dossier n’a pas été refusé. Revenez ici après la correction.'),{configuration:true});
+   }
+ }
  if(!r.ok)throw Error('La vérification Stripe est indisponible. Réessayez plus tard ou contactez le support.');
  return r.json();
 }
@@ -136,7 +143,12 @@ async function stripeGate(target){
      if(gate.isConnected&&!document.hidden&&await check(false))await seller()
    },10000);
    button.onclick=async()=>{if(await check(['identity','bank'].includes(state.step)))await seller()};
-  }catch(e){title.textContent='Vérification interrompue';message.textContent=e.message;button.textContent='Réessayer';button.onclick=()=>seller()}
+  }catch(e){
+   title.textContent=e.configuration?'Vérification temporairement indisponible':'Vérification interrompue';
+   message.textContent=e.message;
+   button.textContent=e.configuration?'Vérifier à nouveau':'Réessayer';
+   button.onclick=async()=>{if(await check(start))await seller()};
+  }
   finally{button.disabled=false}
   return false;
  }
