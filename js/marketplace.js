@@ -45,7 +45,7 @@ function pitch(){
   mock.append(append(node('div',null,'sellerStep'),node('span',n),append(node('div'),node('strong',title),node('p',desc))));
  }
  hero.append(copy,mock);root.append(hero);
- root.append(node('p','Au lancement, ouvrir sa boutique et publier des annonces est gratuit, sans date d’expiration. Les annonces passent en modération. Aucun paiement ni commission n’est prélevé pour l’instant.','sellerLandingTerms'));
+ root.append(node('p','Au lancement, ouvrir sa boutique et publier des annonces est gratuit, sans date d’expiration. Les annonces passent en modération. Sur chaque vente payée en ligne, 6,5 % et les frais Stripe sont déduits.','sellerLandingTerms'));
 }
 
 const sellerTabs=[['overview','Vue d’ensemble','◫'],['offers','Annonces','◇'],['requests','Demandes','↗'],['profile','Profil','◎'],['finance','Solde','¤']];
@@ -108,7 +108,7 @@ async function stripeGate(target){
  details.append(node('summary','Comment sont utilisées mes données ?'),
    node('p','Stripe vérifie votre pièce d’identité et recueille votre IBAN. IG Buy Now utilise votre nom vérifié pour préremplir votre dossier et conserve les références Stripe et la date de validation.'),
    link('Confidentialité chez Stripe','https://stripe.com/fr/privacy'));
- gate.append(label,title,message,button,node('p','Vous pouvez reprendre ici avec le même compte. Les versements du marché ne sont pas encore disponibles.','marketMuted'),details);
+ gate.append(label,title,message,button,node('p','Vous pouvez reprendre ici avec le même compte. Activez ensuite les ventes dans l’onglet Solde.','marketMuted'),details);
  target.append(gate);
  if(params.has('stripe'))gate.focus();
  const steps={
@@ -191,7 +191,7 @@ async function seller(){
    const drafts=listings.filter(a=>a.status==='draft').length;
    next.append(node('p',corrections?corrections+' annonce(s) à corriger avant publication.':drafts?drafts+' brouillon(s) à terminer.':listings.length?'Suivez la modération et répondez aux demandes.':'Ajoutez votre première annonce pour démarrer.'));
    if(listings.length)next.append(action('Gérer mes annonces',()=>nav.children[1].click(),true));else next.append(create('Créer ma première annonce'));
-   const shortcuts=panel('Vos échanges');shortcuts.classList.add('sellerSection');shortcuts.append(node('p','Retrouvez les acheteurs qui vous ont contacté pour une annonce. Aucun paiement ne passe par cet espace.'),
+   const shortcuts=panel('Vos échanges');shortcuts.classList.add('sellerSection');shortcuts.append(node('p','Retrouvez les acheteurs qui vous ont contacté pour une annonce. Consultez le détail des paiements dans Solde.'),
     action('Voir les demandes',()=>nav.children[2].click(),true));
    view.append(stats,append(node('div',null,'sellerSplit'),next,shortcuts));
   }else if(id==='offers'){view.append(offerManager(listings,create))}
@@ -203,12 +203,7 @@ async function seller(){
    else for(const t of threadResult.data)section.append(append(node('div',null,'sellerRequest'),append(node('div'),node('strong',t.market_listings?.title||'Annonce indisponible'),node('p','Ouverte le '+date(t.created_at),'marketMuted')),link('Ouvrir la conversation','./messages.html?thread='+encodeURIComponent(t.id))));
    section.append(link('Ouvrir toute la messagerie','./messages.html'));view.append(section);
   }else if(id==='finance'){
-   const finance=panel('Solde et retraits');finance.classList.add('sellerSection');
-   finance.append(node('p','Les paiements et versements ne sont pas activés. Les demandes des acheteurs ne constituent pas des ventes payées.','marketMuted'));
-   const state=node('div',null,'sellerEmpty');state.append(node('strong','Aucun solde disponible'),node('p','La commission, les frais et le montant net seront détaillés ici lorsqu’un service de paiement compatible sera activé.'));
-   finance.append(state);
-   if(financePreview())finance.append(link('Ouvrir la démo PayPal et virement bancaire','./retraits-vendeur-apercu.html','marketButton secondary'));
-   view.append(finance);void stripeGate(view);
+   void orderPanel(view,'seller');void stripeGate(view);
   }else{
    const edit=panel('Mon profil public');edit.classList.add('sellerSection');
    const f=node('form',null,'marketForm'),nickname=input(f,'Pseudo',{value:profile.nickname,required:true,max:40}),bio=input(f,'Présentation',{type:'textarea',value:profile.bio,max:1000});nickname.minLength=3;
@@ -277,12 +272,99 @@ function shareButton(label,title,path){
  return button;
 }
 async function publicProfile(){root.replaceChildren();const id=params.get('id');const p=await result(db.from('seller_profiles').select('*').eq('id',id).maybeSingle());if(!p)throw Error('Profil introuvable.');const box=panel(p.nickname);box.append(badge(p),shareButton("Partager la boutique",p.nickname,"./vendeur.html?id="+encodeURIComponent(p.id)),node('p',p.bio||'Ce vendeur n’a pas encore ajouté de présentation.','marketDescription'),node('p','Membre depuis le '+new Date(p.created_at).toLocaleDateString('fr-FR'),'marketMuted'));root.append(box,progress(p),node('p','La vérification concerne le profil examiné par le site. Elle ne garantit pas les annonces ni les transactions.','marketMuted'),node('h2','Annonces de ce vendeur'));const listings=await result(db.from('market_listings').select(fields).eq('seller_id',p.id).eq('status','published').order('created_at',{ascending:false}).limit(100));const grid=node('div',null,'marketCards');for(const a of listings)grid.append(card(a));if(!listings.length)grid.append(node('p','Aucune annonce publique pour le moment.','marketEmpty'));root.append(grid)}
-async function detail(){root.replaceChildren();const a=await result(db.from('market_listings').select(fields).eq('id',params.get('id')).maybeSingle());if(!a)throw Error('Cette annonce est indisponible.');document.title=a.title+' · IG Buy Now';root.append(link('← Retour au marché','./marche.html'));const layout=node('div',null,'marketDetail'),gallery=panel(),info=panel();if(a.image_urls?.length){const cover=node('img',null,'marketCover');cover.src=a.image_urls[0];cover.alt=a.title;gallery.append(cover);const thumbs=node('div',null,'marketThumbs');for(const [i,u] of a.image_urls.entries()){const b=action('',()=>{cover.src=u},true),img=node('img');img.src=u;img.alt='Voir la photo '+(i+1);b.append(img);thumbs.append(b)}gallery.append(thumbs)}else gallery.append(node('p','Aucune photo disponible.'));info.append(node('span',a.game+' · '+a.category,'marketPill'),node('h1',a.title),node('p',a.status==='sold'?'Vendu':price(a),'listingPrice'));const p=a.seller_profiles;if(p)info.append(link(p.nickname+' · Niveau '+levelFor(p.xp),`./vendeur.html?id=${p.id}`),badge(p));info.append(node('p',states[a.status],'marketMuted'));const contact=action('Discuter avec le vendeur',async()=>{if(!user){$('account').click();return}if(user.id===a.seller_id){location.href='./messages.html';return}let t=await result(db.from('market_threads').select('id').eq('listing_id',a.id).eq('buyer_id',user.id).maybeSingle());if(!t){const r=await db.from('market_threads').insert({listing_id:a.id,buyer_id:user.id,seller_id:a.seller_id}).select('id').single();if(r.error?.code==='23505')t=await result(db.from('market_threads').select('id').eq('listing_id',a.id).eq('buyer_id',user.id).single());else{if(r.error)throw r.error;t=r.data}}location.href='./messages.html?thread='+t.id});contact.disabled=a.status!=='published';if(a.status==='published')info.append(shareButton('Partager l’annonce',a.title,'./offre.html?id='+encodeURIComponent(a.id)));info.append(contact,node('p','Posez vos questions avant de décider. Aucun paiement n’est disponible sur le site actuellement. Ne partagez jamais de mot de passe dans la messagerie.','marketMuted'));layout.append(gallery,info);root.append(layout);const description=panel('Description');description.append(node('p',a.description,'marketDescription'));root.append(description);if(a.status==='published'){const report=panel('Signaler cette annonce'),f=node('form',null,'marketForm'),reason=input(f,'Motif du signalement',{type:'textarea',required:true,max:1000});reason.minLength=10;const b=node('button','Envoyer le signalement','marketButton secondary');b.type='submit';f.append(b);f.onsubmit=async e=>{e.preventDefault();if(!user){$('account').click();return}b.disabled=true;try{await result(db.from('market_reports').insert({listing_id:a.id,reporter_id:user.id,reason:reason.value.trim()}));notice('Signalement reçu par la modération.');reason.value=''}catch(e){notice(e.message,true)}finally{b.disabled=false}};report.append(f);root.append(report)}}
-async function messages(){root.replaceChildren();root.append(node('h1','Mes messages'),node('p','Échangez avant l’achat. Les conversations sont privées entre l’acheteur et le vendeur.','marketMuted'));const layout=node('div',null,'marketConversation'),aside=node('aside'),conversation=panel('Sélectionnez une conversation');layout.append(aside,conversation);root.append(layout);const threads=await result(db.from('market_threads').select('id,listing_id,buyer_id,seller_id,created_at,market_listings(title),seller_profiles(nickname)').or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order('created_at',{ascending:false}).limit(100));if(!threads.length){aside.append(node('p','Aucune conversation. Ouvrez une annonce et cliquez sur « Discuter avec le vendeur ».'));return}let chosen=null,previous='',loading=false;const buttons=new Map();for(const t of threads){const b=action((t.market_listings?.title||'Annonce indisponible')+' · '+(t.seller_id===user.id?'Acheteur':t.seller_profiles?.nickname||'Vendeur'),()=>open(t),true);b.className='marketThread';buttons.set(t.id,b);aside.append(b)}
+async function marketPay(op,data={}){
+ const token=(await db.auth.getSession()).data.session?.access_token;
+ if(!token)throw Error('Reconnectez-vous pour continuer.');
+ const r=await fetch('/api/market-payments',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({op,...data})});
+ if(!r.ok)throw Error(op==='buy'?'Paiement indisponible. Vérifiez le prix, la disponibilité et l’activation du vendeur.':op==='accept'?'Terminez la vérification Stripe avant d’activer les ventes.':'Opération à vérifier. Actualisez le suivi avant de réessayer ou contactez le support avec la référence.');
+ const out=await r.json();
+ if(out.url)location.assign(out.url);
+ return out;
+}
+const eur=c=>money(c/100);
+function buyBox(info,a){
+ if(a.status!=='published'||user?.id===a.seller_id||a.price==null||Number(a.price)<1)return;
+ const total=Math.round(Number(a.price)*100);
+ const box=panel('Paiement par carte');
+ box.append(node('p','Le vendeur doit avoir activé Stripe. Le retrait nécessite 48 h après la livraison déclarée et votre confirmation ou une décision de modération. Un litige bloque le retrait.'),
+ link('Conditions du marché','./informations.html'));
+ const label=node('label',null,'checkLabel'),check=node('input');check.type='checkbox';
+ label.append(check,node('span','Je confirme le prix et les conditions de livraison convenues. Je vérifierai ma commande dans Mes achats.'));
+ const buy=action('Payer '+eur(total)+' avec Stripe',async()=>{
+   if(!user){$('account').click();return}
+   if(!check.checked){check.focus();throw Error('Confirmez les conditions avant de payer.')}
+   await marketPay('buy',{id:a.id,expected:total});
+ });
+ box.append(label,buy,link('Mes achats','./messages.html'));info.append(box);
+}
+const orderLabels={checkout:'Paiement à terminer',paid:'Payé · livraison attendue',review:'Livraison déclarée',disputed:'Litige ouvert · retrait bloqué',blocked:'Contrôle bancaire · retrait bloqué',sending:'Transfert à vérifier',sent:'Transféré au compte Stripe',refunding:'Remboursement en cours',refunded:'Remboursé'};
+async function orderPanel(target,view){
+ const seller=view==='seller',admin=view==='admin';
+ const box=panel(seller?'Solde et retraits':admin?'Paiements et litiges':'Mes achats');
+ box.classList.add('sellerSection');target.append(box);
+ const body=node('div');box.append(body);
+ async function draw(){
+  const {rows,rate,accepted}=await marketPay('list',{view});
+  body.replaceChildren();
+  if(seller){
+   const sum=fn=>eur(rows.filter(fn).reduce((n,r)=>n+(r.net||0),0));
+   const metrics=node('div','', 'marketActions');
+   for(const [name,value] of [['En attente',sum(r=>['paid','review'].includes(r.state)&&!r.ready)],['Retirable',sum(r=>r.ready)],['Bloqué',sum(r=>['blocked','disputed'].includes(r.state))],['Transféré à Stripe',sum(r=>r.state==='sent')]]){
+    metrics.append(append(node('div',null,'marketPanel'),node('small',name),node('h3',value)));
+   }
+   body.append(metrics,node('p','Commission de '+(rate/100).toLocaleString('fr-FR')+' % sur le prix de vente, plus les frais réels de paiement Stripe. Pour 100 € avec 2 € de frais, le net est de '+eur(9800-rate)+'.'),
+    node('p','Retrait par vente après 48 h et validation de la réception. Le virement bancaire suit le calendrier Stripe.','marketMuted'));
+   if(!accepted)body.append(action('Accepter ces frais et activer les ventes',async()=>{
+    if(!confirm('Activer le paiement pour vos annonces à prix fixe avec '+(rate/100).toLocaleString('fr-FR')+' % de commission et les frais Stripe déduits ?'))return;
+    if((await stripeCheck()).step!=='ready')throw Error('Terminez la vérification Stripe ci-dessous.');
+    await marketPay('accept',{expected:rate});await draw()
+   }));
+   else body.append(node('p','Paiements activés pour les annonces éligibles.','marketPill'));
+  }
+  body.append(action('Actualiser',draw,true));
+  if(!rows.length)body.append(node('p','Aucune commande pour le moment.','marketMuted'));
+  for(const r of rows){
+   const card=panel(r.title),controls=node('div',null,'marketActions');
+   const when=dt=>new Date(dt).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'});
+   card.append(node('small',when(r.created_at)+' · '+r.id),node('p',r.ready?'Retrait disponible':orderLabels[r.state],'marketPill'),node('strong',eur(r.total)));
+   if((seller||admin)&&r.fee!==null)card.append(node('p','Commission '+eur(r.commission)+' · Stripe '+eur(r.fee)+' · Net '+eur(r.net)));
+   if(r.release&&r.state==='review')card.append(node('p',(r.confirmed?'Réception validée. ':'Confirmation ou décision de modération requise. ')+'Retrait au plus tôt le '+when(r.release)+'.'));
+   if(r.reason)card.append(node('p','Litige · '+r.reason));
+   if(r.resolution)card.append(node('p','Modération · '+r.resolution));
+   if(r.state==='sending'||r.state==='refunding'||r.state==='blocked')card.append(node('p','Si le statut persiste, contactez le support avec la référence de la commande.'));
+   function command(label,op,question,ask=false){
+    controls.append(action(label,async()=>{
+     const note=ask?prompt('Précisez le motif (10 à 1 000 caractères). Ne communiquez aucune donnée confidentielle.')?.trim():null;
+     if(ask&&!note)return;
+     if(ask&&(note.length<10||note.length>1000))throw Error('Le motif doit faire entre 10 et 1 000 caractères.');
+     if(question&&!confirm(question))return;
+     try{const response=await marketPay(op,{id:r.id,note});if(response.url)return}
+     finally{await draw()}
+    },op==='dispute'||op==='cancel'));
+   }
+   if(seller){
+    if(r.state==='paid')command('Déclarer la livraison','deliver','Le produit a-t-il bien été livré ? Le délai de 48 h commence maintenant.');
+    if(r.ready||r.state==='sending')command(r.ready?'Retirer '+eur(r.net):'Vérifier le transfert','withdraw','Transférer '+eur(r.net)+' au compte Stripe associé à cette vente ?');
+   }else if(admin){
+    if(['disputed','paid','review','refunding'].includes(r.state))command(r.state==='refunding'?'Vérifier le remboursement':'Rembourser','refund','Confirmer le remboursement intégral de '+eur(r.total)+' ?',true);
+    if(r.release&&(r.state==='disputed'||(r.state==='review'&&!r.confirmed&&Date.now()>=r.release)))command('Valider après examen','resolve','Confirmer la livraison après contrôle des justificatifs ?',true);
+   }else{
+    if(r.state==='checkout'){command('Reprendre le paiement','resume');command('Annuler','cancel','Annuler cette réservation ?')}
+    if(r.state==='review'&&!r.confirmed)command('Confirmer la réception','confirm','Avez-vous reçu et vérifié le produit ? Après le délai de 48 h, cette confirmation autorise le retrait.');
+    if(['paid','review'].includes(r.state))command('Ouvrir un litige','dispute','Bloquer le retrait et transmettre le motif au vendeur et à la modération ?',true);
+   }
+   card.append(controls);body.append(card);
+  }
+ }
+ try{await draw()}catch(e){body.append(node('p',e.message),action('Réessayer',draw))}
+}
+async function detail(){root.replaceChildren();const a=await result(db.from('market_listings').select(fields).eq('id',params.get('id')).maybeSingle());if(!a)throw Error('Cette annonce est indisponible.');document.title=a.title+' · IG Buy Now';root.append(link('← Retour au marché','./marche.html'));const layout=node('div',null,'marketDetail'),gallery=panel(),info=panel();if(a.image_urls?.length){const cover=node('img',null,'marketCover');cover.src=a.image_urls[0];cover.alt=a.title;gallery.append(cover);const thumbs=node('div',null,'marketThumbs');for(const [i,u] of a.image_urls.entries()){const b=action('',()=>{cover.src=u},true),img=node('img');img.src=u;img.alt='Voir la photo '+(i+1);b.append(img);thumbs.append(b)}gallery.append(thumbs)}else gallery.append(node('p','Aucune photo disponible.'));info.append(node('span',a.game+' · '+a.category,'marketPill'),node('h1',a.title),node('p',a.status==='sold'?'Vendu':price(a),'listingPrice'));const p=a.seller_profiles;if(p)info.append(link(p.nickname+' · Niveau '+levelFor(p.xp),`./vendeur.html?id=${p.id}`),badge(p));info.append(node('p',states[a.status],'marketMuted'));const contact=action('Discuter avec le vendeur',async()=>{if(!user){$('account').click();return}if(user.id===a.seller_id){location.href='./messages.html';return}let t=await result(db.from('market_threads').select('id').eq('listing_id',a.id).eq('buyer_id',user.id).maybeSingle());if(!t){const r=await db.from('market_threads').insert({listing_id:a.id,buyer_id:user.id,seller_id:a.seller_id}).select('id').single();if(r.error?.code==='23505')t=await result(db.from('market_threads').select('id').eq('listing_id',a.id).eq('buyer_id',user.id).single());else{if(r.error)throw r.error;t=r.data}}location.href='./messages.html?thread='+t.id});contact.disabled=a.status!=='published';if(a.status==='published')info.append(shareButton('Partager l’annonce',a.title,'./offre.html?id='+encodeURIComponent(a.id)));buyBox(info,a);info.append(contact,node('p','Posez vos questions avant de décider. Ne partagez jamais de mot de passe dans la messagerie.','marketMuted'));layout.append(gallery,info);root.append(layout);const description=panel('Description');description.append(node('p',a.description,'marketDescription'));root.append(description);if(a.status==='published'){const report=panel('Signaler cette annonce'),f=node('form',null,'marketForm'),reason=input(f,'Motif du signalement',{type:'textarea',required:true,max:1000});reason.minLength=10;const b=node('button','Envoyer le signalement','marketButton secondary');b.type='submit';f.append(b);f.onsubmit=async e=>{e.preventDefault();if(!user){$('account').click();return}b.disabled=true;try{await result(db.from('market_reports').insert({listing_id:a.id,reporter_id:user.id,reason:reason.value.trim()}));notice('Signalement reçu par la modération.');reason.value=''}catch(e){notice(e.message,true)}finally{b.disabled=false}};report.append(f);root.append(report)}}
+async function messages(){root.replaceChildren();void orderPanel(root,'buyer');root.append(node('h1','Mes messages'),node('p','Échangez avant l’achat. Les conversations sont privées entre l’acheteur et le vendeur.','marketMuted'));const layout=node('div',null,'marketConversation'),aside=node('aside'),conversation=panel('Sélectionnez une conversation');layout.append(aside,conversation);root.append(layout);const threads=await result(db.from('market_threads').select('id,listing_id,buyer_id,seller_id,created_at,market_listings(title),seller_profiles(nickname)').or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order('created_at',{ascending:false}).limit(100));if(!threads.length){aside.append(node('p','Aucune conversation. Ouvrez une annonce et cliquez sur « Discuter avec le vendeur ».'));return}let chosen=null,previous='',loading=false;const buttons=new Map();for(const t of threads){const b=action((t.market_listings?.title||'Annonce indisponible')+' · '+(t.seller_id===user.id?'Acheteur':t.seller_profiles?.nickname||'Vendeur'),()=>open(t),true);b.className='marketThread';buttons.set(t.id,b);aside.append(b)}
  async function open(t){clearInterval(chatTimer);chosen=t;previous='';conversation.replaceChildren(node('h2',t.market_listings?.title||'Conversation'));for(const [id,b] of buttons)b.setAttribute('aria-current',String(id===t.id));history.replaceState({},'',`./messages.html?thread=${t.id}`);const chat=node('div',null,'marketChat');chat.setAttribute('aria-live','polite');conversation.append(chat);const form=node('form',null,'marketForm'),body=input(form,'Votre message',{type:'textarea',required:true,max:3000}),send=node('button','Envoyer','marketButton');send.type='submit';form.append(send);conversation.append(form,node('p','Les 100 derniers messages sont affichés. Actualisation toutes les 8 secondes.','marketMuted'));async function refresh(){if(loading||document.hidden)return;loading=true;try{const data=await result(db.from('market_messages').select('id,body,sender_id,created_at').eq('thread_id',t.id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(100));if(chosen.id!==t.id)return;const signature=data.map(x=>x.id).join(',');if(signature===previous)return;previous=signature;chat.replaceChildren();for(const m of data.reverse()){const bubble=node('div',m.body,'marketMessage'+(m.sender_id===user.id?' mine':''));bubble.append(node('small',(m.sender_id===user.id?'Vous':'Votre interlocuteur')+' · '+date(m.created_at)));chat.append(bubble)}if(!data.length)chat.append(node('p','Commencez la conversation.','marketMuted'));chat.scrollTop=chat.scrollHeight}catch(e){notice('Messages indisponibles : '+e.message,true)}finally{loading=false}}form.onsubmit=async e=>{e.preventDefault();send.disabled=true;try{await result(db.from('market_messages').insert({thread_id:t.id,sender_id:user.id,body:body.value.trim()}));body.value='';await refresh()}catch(e){notice(e.message,true)}finally{send.disabled=false}};await refresh();chatTimer=setInterval(refresh,8000)}
  await open(threads.find(t=>t.id===params.get('thread'))||threads[0]);
 }
-async function moderation(){root.replaceChildren();const admin=await result(db.from('admin_members').select('user_id').eq('user_id',user.id).maybeSingle());if(!admin)throw Error('Cet espace est réservé à l’administration. Un accès VIP ne donne pas ces droits.');root.append(node('h1','Gestion des vendeurs'),node('p','Vérifiez les profils et les annonces avant publication. Les ventes sont validées manuellement avec une référence de contrôle ; aucun paiement n’est attesté automatiquement.','marketMuted'));
+async function moderation(){root.replaceChildren();const admin=await result(db.from('admin_members').select('user_id').eq('user_id',user.id).maybeSingle());if(!admin)throw Error('Cet espace est réservé à l’administration. Un accès VIP ne donne pas ces droits.');root.append(node('h1','Gestion des vendeurs'),node('p','Vérifiez les profils et les annonces avant publication. Les paiements apparaissent ci-dessous. La validation des points reste distincte.','marketMuted'));
+ void orderPanel(root,'admin');
  async function moderate(action,target,value='',note=''){try{await result(db.rpc('market_moderate',{action,target,value,note}))}catch(e){if(e.message==='Abonnement vendeur actif et photo requis')throw Error('Un compte vendeur non suspendu et une photo sont nécessaires.');throw e}notice('Modification enregistrée.');await moderation()}
  const listings=await result(db.from('market_listings').select(fields).order('created_at',{ascending:false}).limit(200)),p=panel('Annonces à modérer · 200 dernières');for(const a of listings.filter(a=>['pending','published','rejected'].includes(a.status))){const r=node('div',null,'marketAdminRow');r.append(link(a.title,`./offre.html?id=${a.id}`),node('p',`${a.seller_profiles?.nickname} · ${a.game} · ${price(a)} · ${states[a.status]}`));const note=input(r,'Message de modération',{max:500});const b=node('div',null,'marketActions');b.append(action('Publier',()=>moderate('listing',a.id,'published',note.value)),action('À corriger',()=>moderate('listing',a.id,'rejected',note.value),true),action('Retirer',()=>moderate('listing',a.id,'archived',note.value),true));r.append(b);p.append(r)}if(p.children.length===1)p.append(node('p','Aucune annonce à modérer.'));root.append(p);
  const profiles=await result(db.from('seller_profiles').select('*,seller_memberships(*)').order('created_at',{ascending:false}).limit(200)),people=panel('Profils, VIP et vérification · 200 derniers');for(const s of profiles){const m=Array.isArray(s.seller_memberships)?s.seller_memberships[0]:s.seller_memberships;const r=node('div',null,'marketAdminRow');r.append(node('strong',s.nickname),node('p',`${m?.vip?'Ancien statut VIP':'Accès gratuit'} · ${s.verified?'Vérifié':'Non vérifié'} · ${m?.suspended?'Suspendu':'Non suspendu'} · ${m?.verification_requested?'Vérification demandée':''}`));const note=input(r,'Contrôle effectué (pour attribuer le badge)',{max:500});const b=node('div',null,'marketActions');b.append(action(m?.vip?'Retirer le VIP':'Accorder le VIP',()=>moderate('vip',s.id,String(!m?.vip)),true),action(s.verified?'Retirer le badge':'Vérifier le profil',()=>moderate('verify',s.id,String(!s.verified),note.value),true),action(m?.suspended?'Réactiver':'Suspendre',()=>moderate('suspend',s.id,String(!m?.suspended)),true));r.append(b);people.append(r)}root.append(people);

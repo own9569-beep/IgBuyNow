@@ -1,3 +1,4 @@
+import {settle} from '../lib/market-payments.mjs';
 import {createHmac,timingSafeEqual} from 'node:crypto';
 import {transition,confirmed,payment} from '../lib/orders.mjs';
 
@@ -26,6 +27,10 @@ export default async function webhook(req,res){
  if(!valid(raw,req.headers['stripe-signature']||'',secret))return res.status(400).end();
  const event=JSON.parse(raw);
  const session=event.data.object;
+ if(event.livemode && session.livemode && session.metadata?.store==='ig-market' &&
+   ['checkout.session.completed','checkout.session.expired'].includes(event.type)){
+   try{await settle(session);return res.status(204).end()}catch{return res.status(500).end()}
+ }
  if(!event.livemode||!session.livemode||session.metadata?.store!=='igbuynow')return res.status(204).end();
  let action;
  if(event.type==='checkout.session.expired' && session.status==='expired')action='expired';
@@ -36,3 +41,4 @@ export default async function webhook(req,res){
   return res.status(ok||action==='expired'?204:500).end();
  }catch{return res.status(500).end()}
 }
+
