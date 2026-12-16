@@ -34,6 +34,7 @@ async function checkout(auth,listing,expected){
 async function money(auth,user,op,id,note){
  let o=await db(auth,'read',{id});
  const withdraw=op==='withdraw';
+ if(o.id!==id||!Number.isSafeInteger(o.total)||!Number.isSafeInteger(o.commission)||o.commission<0||o.commission>=o.total||!Number.isSafeInteger(o.fee)||o.fee<0)throw Error('invalid order');
  if(withdraw?user!==o.seller:user===o.buyer||user===o.seller)throw Error('owner');
  const retry=o.state===(withdraw?'sending':'refunding');
  if(!retry&&!(withdraw?visible(o,new Date().toISOString()).ready:['disputed','paid','review'].includes(o.state)))throw Error('state');
@@ -42,7 +43,7 @@ async function money(auth,user,op,id,note){
    const previous=(await stripe(path)).data.find(x=>x.metadata?.order===id);
    if(previous){
      if(withdraw&&previous.destination===o.destination&&previous.source_transaction===o.charge&&previous.livemode&&
-       previous.amount===o.total-o.commission-o.fee&&!previous.reversed&&previous.currency==='eur')
+       previous.amount===o.total-o.commission-o.fee&&!previous.reversed&&!previous.amount_reversed&&previous.currency==='eur')
         return db(auth,'sent',{id,ref:previous.id});
      if(!withdraw&&previous.charge===o.charge&&previous.amount===o.total&&previous.currency==='eur'&&previous.status==='succeeded')
         return db(auth,'refunded',{id,ref:previous.id});
@@ -59,13 +60,16 @@ async function money(auth,user,op,id,note){
    await verified(o.destination,o.seller);
    if(c.balance_transaction?.fee!==o.fee||c.balance_transaction.currency!=='eur')throw Error('fees');
  }
+ const before=o;
  if(!retry)o=await db(auth,op,{id,note});
- if(Date.now()-Date.parse(o.locked_at)>22*3600000)throw Error('manual reconciliation');
+ if(['seller','buyer','destination','fee','commission'].some(field=>o[field]!==before[field]))throw Error('order changed');
+ if(o.id!==id||o.state!==(withdraw?'sending':'refunding')||!Number.isFinite(Date.parse(o.locked_at))||o.charge!==c.id||o.total!==c.amount)throw Error('invalid lock');
+ if(Date.parse(o.locked_at)>Date.now()+60000||Date.now()-Date.parse(o.locked_at)>22*3600000)throw Error('manual reconciliation');
  if(withdraw){
    const amount=o.total-o.commission-o.fee;
    const tr=await stripe('transfers',{amount,currency:'eur',destination:o.destination,source_transaction:o.charge,
      transfer_group:'market_'+id,'metadata[order]':id},'withdraw-'+id);
-   if(!tr.livemode||tr.amount!==amount||tr.currency!=='eur'||tr.destination!==o.destination||tr.source_transaction!==o.charge||tr.reversed)throw Error('transfer');
+   if(!tr.livemode||tr.amount!==amount||tr.currency!=='eur'||tr.destination!==o.destination||tr.source_transaction!==o.charge||tr.reversed||tr.amount_reversed)throw Error('transfer');
    await db(auth,'sent',{id,ref:tr.id});
  }else{
    const refund=await stripe('refunds',{charge:o.charge,amount:o.total,'metadata[order]':id},'refund-'+id);

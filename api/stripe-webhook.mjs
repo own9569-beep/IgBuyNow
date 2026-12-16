@@ -10,6 +10,20 @@ export function valid(raw,signature,secret){
  const digest=createHmac('sha256',secret).update(time+'.').update(raw).digest();
  return fields.some(x=>/^v1=[a-f0-9]{64}$/.test(x)&&timingSafeEqual(digest,Buffer.from(x.slice(3),'hex')));
 }
+const riskTypes=new Set(['charge.dispute.created','charge.dispute.updated','charge.dispute.closed',
+ 'charge.dispute.funds_withdrawn','charge.dispute.funds_reinstated','charge.refunded']);
+const objectId=x=>typeof x==='string'?x:x?.id;
+export function bankPayload(event){
+ if(event.livemode!==true||!riskTypes.has(event.type))return null;
+ const obj=event.data?.object;
+ if(obj?.livemode!==true)throw Error('invalid live event');
+ const refund=event.type==='charge.refunded';
+ const charge=refund?obj.id:objectId(obj.charge);
+ if(!/^evt_[a-zA-Z0-9]+$/.test(event.id)||!/^ch_[a-zA-Z0-9]+$/.test(charge)||
+   (refund?obj.object!=='charge':obj.object!=='dispute'||!/^dp_[a-zA-Z0-9]+$/.test(obj.id)))throw Error('invalid object');
+ return {event:event.id,kind:event.type,charge,intent:objectId(obj.payment_intent)??null,
+   dispute:refund?null:obj.id,status:refund?(obj.refunded?'full':'partial'):obj.status};
+}
 export default async function webhook(req,res){
 
  if(req.method!=='POST')return res.status(405).end();
@@ -25,7 +39,14 @@ export default async function webhook(req,res){
  }
  const raw=Buffer.concat(chunks);
  if(!valid(raw,req.headers['stripe-signature']||'',secret))return res.status(400).end();
- const event=JSON.parse(raw);
+ let event,payload;
+ try{event=JSON.parse(raw);payload=bankPayload(event)}catch{return res.status(400).end()}
+ if(payload){
+  try{
+   if(await payment('bank_event',payload)!==true)throw Error('unrecorded');
+   return res.status(204).end();
+  }catch{return res.status(500).end()}
+ }
  const session=event.data.object;
  if(event.livemode && session.livemode && session.metadata?.store==='ig-market' &&
    ['checkout.session.completed','checkout.session.expired'].includes(event.type)){

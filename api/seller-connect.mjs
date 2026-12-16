@@ -6,6 +6,7 @@ export function eligible(account,uid) {
   account.business_type==='individual' && account.details_submitted===true &&
   account.payouts_enabled===true && account.capabilities?.transfers==='active' &&
   !account.requirements?.disabled_reason && !account.requirements?.currently_due?.length &&
+  !account.requirements?.past_due?.length && !account.requirements?.pending_verification?.length &&
   account.external_accounts?.data?.some(b=>b.object==='bank_account' &&
     b.default_for_currency && b.currency==='eur' && !['errored','verification_failed'].includes(b.status))===true;
 }
@@ -53,7 +54,7 @@ export default async function handler(req,res) {
      row=await save('document',doc.id);
    }
    if(!doc||doc.id!==row.document_id)doc=await stripe('identity/verification_sessions/'+row.document_id);
-   if(!doc.livemode||doc.metadata?.seller!==uid)return fail(403);
+   if(doc.id!==row.document_id||!doc.livemode||doc.metadata?.seller!==uid)return fail(403);
    if(doc.status==='canceled'){
      await save('reset',doc.id);
      return send('canceled');
@@ -62,7 +63,9 @@ export default async function handler(req,res) {
    if(doc.status!=='verified')return send('review');
    if(!row.account_id){
      if(!start)return send('bank');
-     const names=(await stripe('identity/verification_sessions/'+doc.id+'?expand[]=verified_outputs')).verified_outputs;
+     const verified=await stripe('identity/verification_sessions/'+doc.id+'?expand[]=verified_outputs');
+     if(verified.id!==row.document_id||verified.status!=='verified'||verified.livemode!==true||verified.metadata?.seller!==uid)return fail(403);
+     const names=verified.verified_outputs;
      if(!names?.first_name||!names?.last_name)return send('support');
      const account=await stripe('accounts',{type:'express',...(user.email?{email:user.email}:{}),country:'FR',business_type:'individual',
        'individual[first_name]':names.first_name,'individual[last_name]':names.last_name,

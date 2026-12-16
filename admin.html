@@ -177,7 +177,7 @@ button.danger{color:#ffb1c2;background:#52182c;border-color:#a64666}
       <label>Lien source fournisseur (facultatif)<input name="source_url" type="url" placeholder="https://..."></label>
      </div>
      <label>Description<textarea name="description" rows="4" placeholder="Décrivez précisément le compte et ses caractéristiques…"></textarea></label>
-     <div class="checkLine"><label><input name="active" type="checkbox" checked> Annonce publiée et visible par tous (même sans connexion)</label><label><input name="sold" type="checkbox"> Vendue</label></div>
+     <div class="checkLine"><input name="active" type="checkbox" hidden disabled><span>Enregistrement en brouillon. Après chaque modification, contrôlez les droits dans la liste pour publier.</span><label><input name="sold" type="checkbox"> Vendue</label></div>
      <button type="submit" class="primary">Enregistrer l'annonce</button><button type="button" id="reset" class="secondary">Réinitialiser</button>
      </form>
     </div>
@@ -191,7 +191,7 @@ button.danger{color:#ffb1c2;background:#52182c;border-color:#a64666}
  <label>Fichier CSV fournisseur<input id="supplierCsvFile" type="file" accept=".csv,text/csv"></label>
  <label>Ou coller les lignes CSV<textarea id="supplierCsvText" rows="5" placeholder="reference;jeu;titre;prix_eur;description;image_url;url_source"></textarea></label>
  <label class="importCheck"><input id="supplierImportConsent" type="checkbox"> Je confirme disposer de l'autorisation de republier et proposer ces offres, et avoir vérifié leurs prix.</label>
- <div class="importButtons"><button id="supplierImportPreview" type="button" class="secondary">Vérifier le fichier</button><button id="supplierImportSend" type="button" class="primary" disabled>Importer les annonces vérifiées</button></div>
+ <div class="importButtons"><button id="supplierImportPreview" type="button" class="secondary">Vérifier le fichier</button><button id="supplierImportSend" type="button" class="primary" disabled>Importer en brouillon</button></div>
  <p id="supplierImportStatus" role="status" class="muted"></p>
  <div id="supplierImportPreviewList"></div>
 </div>
@@ -466,7 +466,15 @@ async function load(){
   const title=document.createElement('strong');title.textContent=item.title+' — '+priceLabel(item)+(item.discount_percent>0?' · −'+item.discount_percent+' %':'');
   const sub=document.createElement('p');sub.textContent=item.game+' · '+(item.sold?'Vendue':item.active?'Publiée · visible aux invités':'Brouillon masqué')+(item.supply_mode==='on_request'?' · Sur commande':'');
   const edit=document.createElement('button');edit.textContent='Modifier';edit.className='secondary';edit.onclick=()=>{if(uploading)return;editId=item.id;const form=$('listingForm');for(const key of ['game','title','description','price','image_url','supply_mode','offer_type','discount_percent','town_hall_level','supplier_reference','source_url'])form.elements[key].value=item[key]??(key==='supply_mode'?'stock':key==='offer_type'?'standard':key==='discount_percent'?0:'');gallery=[...(item.image_urls||[])];renderPhotos();form.elements.price_min.value=item.price_min??0;form.elements.price_max.value=item.price_max??'';form.elements.price_mode.value=item.price_max!=null?'range':hasPrice(item)?'fixed':'quote';syncPriceField();form.elements.active.checked=item.active;form.elements.sold.checked=item.sold;$('formTitle').textContent='Modifier l’annonce';$('listingForm').scrollIntoView({behavior:'smooth',block:'start'})};
-  const publish=document.createElement('button');publish.textContent=item.active?'🟢 Publiée aux invités · Masquer':'🌍 Publier pour tous';publish.className='secondary';publish.type='button';publish.onclick=async()=>{const {error}=await db.from('listings').update({active:!item.active}).eq('id',item.id);$('status').textContent=error?error.message:(item.active?'Annonce masquée aux visiteurs.':'Annonce publiée pour les visiteurs, y compris les invités.');if(!error){await load();await updateOverview()}};
+  const publish=document.createElement('button');publish.textContent=item.active?'🟢 Publiée aux invités · Masquer':'Vérifier et publier';publish.className='secondary';publish.type='button';publish.disabled=item.sold&&!item.active;
+  publish.onclick=async()=>{
+   let ref;
+   if(!item.active){
+    ref=prompt('Vérifiez le titulaire, le produit, le territoire, la durée et le droit de vente sur ce site. Indiquez la référence privée du justificatif (10 à 180 caractères, sans lien ni donnée personnelle).')?.trim();
+    if(!ref||!confirm('Je confirme avoir vérifié les droits et l’éligibilité au paiement pour « '+item.title+' ». Publier ?'))return;
+   }
+   const {error}=await (item.active?db.from('listings').update({active:false}).eq('id',item.id):db.rpc('ig_publish_reviewed',{source_kind:'catalog',item_id:item.id,proof_reference:ref,expected:item}));
+   $('status').textContent=error?error.message:(item.active?'Annonce masquée aux visiteurs.':'Annonce publiée pour les visiteurs, y compris les invités.');if(!error){await load();await updateOverview()}};
   const del=document.createElement('button');del.textContent='Supprimer';del.className='danger';del.onclick=async()=>{if(!confirm('Supprimer définitivement cette annonce ?'))return;const {error}=await db.from('listings').delete().eq('id',item.id);$('status').textContent=error?error.message:'Annonce supprimée';if(!error)await load()};
   row.append(title,sub,publish,edit,del);$('items').append(row)
  }
@@ -474,9 +482,9 @@ async function load(){
 $('listingForm').onsubmit=async e=>{
  e.preventDefault();if(uploading)return;const form=e.currentTarget;
  if(form.elements.price_mode.value==='range'&&Number(form.elements.price_max.value)<Number(form.elements.price_min.value)){$('status').textContent='Le maximum doit être supérieur ou égal au minimum.';return}
- const value={game:form.elements.game.value.trim(),title:form.elements.title.value.trim(),description:form.elements.description.value.trim(),price:form.elements.price_mode.value==='fixed'?Number(form.elements.price.value):null,price_min:form.elements.price_mode.value==='range'?Number(form.elements.price_min.value):null,price_max:form.elements.price_mode.value==='range'?Number(form.elements.price_max.value):null,image_urls:gallery,image_url:form.elements.image_url.value.trim()||null,source_url:form.elements.source_url.value.trim()||null,supplier_reference:form.elements.supplier_reference.value.trim()||null,supply_mode:form.elements.supply_mode.value,offer_type:form.elements.offer_type.value,discount_percent:Number(form.elements.discount_percent.value)||0,town_hall_level:form.elements.town_hall_level.value?Number(form.elements.town_hall_level.value):null,active:form.elements.active.checked,sold:form.elements.sold.checked};
+ const value={game:form.elements.game.value.trim(),title:form.elements.title.value.trim(),description:form.elements.description.value.trim(),price:form.elements.price_mode.value==='fixed'?Number(form.elements.price.value):null,price_min:form.elements.price_mode.value==='range'?Number(form.elements.price_min.value):null,price_max:form.elements.price_mode.value==='range'?Number(form.elements.price_max.value):null,image_urls:gallery,image_url:form.elements.image_url.value.trim()||null,source_url:form.elements.source_url.value.trim()||null,supplier_reference:form.elements.supplier_reference.value.trim()||null,supply_mode:form.elements.supply_mode.value,offer_type:form.elements.offer_type.value,discount_percent:Number(form.elements.discount_percent.value)||0,town_hall_level:form.elements.town_hall_level.value?Number(form.elements.town_hall_level.value):null,active:false,sold:form.elements.sold.checked};
  const q=db.rpc('admin_write_listings',{items:[value],target_id:editId||null,import_mode:false});
- const {error}=await q;$('status').textContent=error?error.message:'Annonce enregistrée';if(!error){clear();await load()}
+ const {error}=await q;$('status').textContent=error?error.message:'Brouillon enregistré. Vérifiez les droits avant publication.';if(!error){clear();await load()}
 };
 
 /* Authorized supplier CSV import. No scraping or third-party API calls. */
@@ -531,7 +539,7 @@ function parseSupplierCatalog(text){
    supplier_reference:ref,game:val('game')||'Clash of Clans',title,
    description:(val('description')||'Compte proposé sur commande. Disponibilité à confirmer avant paiement.').slice(0,1000),
    price,price_min:null,price_max:null,source_url:link||null,image_url:image||null,
-   supply_mode:'on_request',active:true,sold:false
+   supply_mode:'on_request',active:false,sold:false
   });
  }
  if(!parsed.length)throw Error('Aucune annonce valide.');
@@ -565,7 +573,7 @@ $('supplierImportConsent').onchange=()=>{$('supplierImportSend').disabled=!$('su
 $('supplierImportPreview').onclick=previewSupplier;
 $('supplierImportSend').onclick=async()=>{
  if(!$('supplierImportConsent').checked||!supplierImportRows.length)return;
- if(!confirm('Publier '+supplierImportRows.length+' offre(s) sur commande ? Assurez-vous de disposer des droits de republication, des conditions de vente et de pouvoir honorer le délai annoncé.'))return;
+ if(!confirm('Enregistrer en brouillon '+supplierImportRows.length+' offre(s) ? Les offres mises à jour seront masquées avant validation. Assurez-vous de disposer des droits de republication, des conditions de vente et de pouvoir honorer le délai annoncé.'))return;
  const btn=$('supplierImportSend');btn.disabled=true;let done=0;
  try{
   for(let i=0;i<supplierImportRows.length;i+=40){
@@ -574,7 +582,7 @@ $('supplierImportSend').onclick=async()=>{
    if(error)throw new Error('Échec de l’import après '+done+' annonce(s) : '+error.message);
    done+=batch.length;$('supplierImportStatus').textContent=done+' / '+supplierImportRows.length+' offres importées.';
   }
-  $('supplierImportStatus').textContent='✅ '+done+' offres enregistrées. Elles apparaîtront sur l’accueil avec le statut Sur commande.';
+  $('supplierImportStatus').textContent='✅ '+done+' offres enregistrées. Brouillons à valider avant publication.';
   $('status').textContent='Catalogue fournisseur importé : '+done+' annonces.';await load();await updateOverview();
  }catch(e){$('supplierImportStatus').textContent='Erreur : '+e.message}
  finally{btn.disabled=!$('supplierImportConsent').checked||!supplierImportRows.length}

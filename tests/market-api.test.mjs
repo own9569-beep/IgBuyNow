@@ -47,3 +47,29 @@ test('Stripe simulé, paiement, blocage et transfert',async t=>{
  o.state='review';bank=false;assert.equal(await run(),200);assert.equal(o.state,'sent');
  assert.equal(await run(),409);assert.equal(transfers,1);
 });
+test('Remboursement simulé : acheteur refusé, modérateur autorisé, montant serveur, aucune double émission',async t=>{
+ const env=process.env;t.after(()=>{process.env=env});
+ process.env={VERCEL_ENV:'production',STRIPE_SECRET_KEY:'rk_live_mock',STRIPE_ORDER_TOKEN:'mock'};
+ let uid='buyer',calls=0;
+ const order={...o,state:'disputed'};
+ t.mock.method(global,'fetch',async(url,opts)=>{
+  const send=data=>({ok:true,json:async()=>data});
+  if(url.endsWith('/auth/v1/user'))return send({id:uid,email_confirmed_at:'yes'});
+  if(url.includes('rpc/ig_market_')){
+   const {op,p}=JSON.parse(opts.body);
+   if(op==='refund'){order.state='refunding';order.locked_at=new Date().toISOString()}
+   if(op==='refunded'){assert.equal(p.ref,'re_one');order.state='refunded'}
+   return send({...order});
+  }
+  if(url.includes('/charges/'))return send({livemode:true,id:order.charge,metadata:{order:id},paid:true,captured:true,status:'succeeded',currency:'eur',amount:10000,amount_captured:10000,payment_method_details:{type:'card'},amount_refunded:0});
+  if(url.endsWith('/refunds')){
+   assert.equal(opts.body.get('amount'),'10000');assert.equal(opts.headers['Idempotency-Key'],'refund-'+id);calls++;
+   return send({id:'re_one',charge:order.charge,amount:10000,status:'succeeded',currency:'eur'});
+  }
+  throw Error('unexpected');
+ });
+ const run=()=>handler({method:'POST',headers:{authorization:'Bearer test'},body:{op:'refund',id,amount:999999,note:'Test de remboursement'}},{setHeader(){},status(s){this.s=s;return this},json(){return this.s||200}});
+ assert.equal(await run(),409);assert.equal(calls,0);
+ uid='admin';assert.equal(await run(),200);assert.equal(order.state,'refunded');
+ assert.equal(await run(),409);assert.equal(calls,1);
+});

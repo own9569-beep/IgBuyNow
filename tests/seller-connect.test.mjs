@@ -4,7 +4,7 @@ import handler,{eligible} from '../api/seller-connect.mjs';
 const a={id:'acct_1',metadata:{seller:'one'},country:'FR',business_type:'individual',details_submitted:true,payouts_enabled:true,capabilities:{transfers:'active'},external_accounts:{data:[{object:'bank_account',default_for_currency:true,currency:'eur'}]}};
 test('Conditions de validation',()=>{
  assert.ok(eligible(a,'one'));
- for(const change of [{metadata:{}},{payouts_enabled:false},{capabilities:{}},{external_accounts:null},{details_submitted:false},{requirements:{currently_due:['individual']}}])assert.ok(!eligible({...a,...change},'one'));
+ for(const change of [{requirements:{pending_verification:["document"]}},{requirements:{past_due:["name"]}},{metadata:{}},{payouts_enabled:false},{capabilities:{}},{external_accounts:null},{details_submitted:false},{requirements:{currently_due:['individual']}}])assert.ok(!eligible({...a,...change},'one'));
 });
 test('Contrôle serveur et parcours Stripe simulé',async t=>{
  const env=process.env;
@@ -24,7 +24,7 @@ test('Contrôle serveur et parcours Stripe simulé',async t=>{
     if(op==='ready')row.accepted=true;
     return response(row);
    }
-   if(url.includes('expand[]'))return response({verified_outputs:{first_name:'A',last_name:'B'}});
+   if(url.includes('expand[]'))return response({...doc,verified_outputs:{first_name:'A',last_name:'B'}});
    if(url.includes('verification_sessions'))return response(doc);
    if(url.endsWith('account_links'))assert.equal(opts.body.get('collection_options[fields]'),'currently_due');
    if(url.endsWith('/accounts'))assert.equal(opts.body.get('email'),'seller@example.org');
