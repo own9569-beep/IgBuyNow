@@ -1,3 +1,4 @@
+import {estimate,products,evidence,activeRequest,registerInterest} from './seller-preparation.mjs';
 import {allowedDemo as financePreview} from './subscription-preview-host.js';
 import {db} from './client.js';
 const $=id=>document.getElementById(id), root=$('marketApp');
@@ -29,23 +30,83 @@ function addFinancePreview(){
  const demo=panel('Solde et retraits');demo.id='igFinancePreview';
  demo.append(node('p','Découvre le parcours vendeur avec des montants fictifs. Aucun compte de paiement n’est connecté.','marketMuted'),link('Tester les retraits PayPal et virement bancaire','./retraits-vendeur-apercu.html','marketButton secondary'));root.append(demo);
 }
+function sellerEstimate(){
+ const box=panel('Combien vais-je recevoir ?');
+ box.classList.add('sellerEstimate');
+ const fields=node('div',null,'marketForm sellerEstimateGrid');
+ const price=input(fields,'Prix de vente (€)',{value:'100,00',max:9});
+ const fee=input(fields,'Frais de paiement estimés (€)',{value:'2,00',max:9});
+ const net=node('output'),explain=node('p',null,'marketMuted');
+ net.setAttribute('aria-live','polite');
+ const calc=()=>{
+  const result=estimate(price.value,fee.value);
+  if(!result||result.net<=0){
+   net.textContent='Calcul en attente';
+   explain.textContent=result?'Les frais et la commission atteignent ou dépassent le prix de vente.':'Indiquez un prix de 1 € minimum et des frais positifs ou nuls, avec deux décimales au maximum.';
+   return;
+  }
+  net.textContent=money(result.net/100)+' après frais';
+  explain.textContent='Commission de 6,5 % ('+money(result.commission/100)+') et frais estimés ('+money(result.fee/100)+') déduits. Les frais réels dépendront du paiement.';
+ };
+ for(const el of [price,fee]){el.inputMode='decimal';el.autocomplete='off';el.oninput=calc}
+ fields.append(net);box.append(fields,explain);calc();
+ return box;
+}
+
+async function prepareSeller(host,uid){
+ const section=panel('Préparer ma boutique');
+ section.classList.add('sellerPrep');
+ const tools=append(node('div',null,'sellerHeroActions'),link('Rédiger mon annonce','./creer-annonce.html'),link('Conditions de publication','./informations.html#distribution'));
+ const slot=node('div');
+ const message=node('p','Recherche de votre demande…','marketMuted');
+ message.setAttribute('role','status');
+ section.append(node('p','Aucun document à envoyer ici. La vérification de votre identité et de votre IBAN restera obligatoire avant l’ouverture.'),tools,slot,message,link('Suivre mes demandes','./mes-demandes.html','sellerFollow'));
+ host.replaceChildren(section,sellerEstimate());
+ const active=()=>section.isConnected&&user?.id===uid;
+ const done=()=>{slot.replaceChildren();message.textContent='Votre demande est enregistrée. Consultez la réponse de l’équipe dans Mes demandes.'};
+ const fail=()=>{message.textContent='Enregistrement non confirmé. Consultez Mes demandes avant de réessayer ou contactez igbuynow@gmail.com.'};
+ try{
+  const open=await activeRequest(db,uid);
+  if(!active())return;
+  if(open){done();return}
+ }catch{if(active())fail();return}
+ const form=node('form',null,'marketForm sellerInterest');
+ const field=(title,choices)=>{
+  const l=node('label',title),s=node('select');
+  const first=node('option','Choisir…');first.value='';s.append(first);s.required=true;
+  for(const item of choices)s.append(node('option',item));
+  l.append(s);form.append(l);return s;
+ };
+ const kind=field('Type de projet',products),proof=field('Droits de distribution',evidence);
+ const send=node('button','Envoyer ma préinscription gratuite','marketButton');send.type='submit';
+ form.append(send);slot.append(form);
+ message.textContent='Seuls ces deux choix et votre compte sont associés à la demande privée. La préinscription ne crée aucune annonce et ne vaut pas autorisation de vente.';
+ form.onsubmit=async e=>{
+  e.preventDefault();if(send.disabled||!active())return;
+  send.disabled=kind.disabled=proof.disabled=true;
+  message.textContent='Enregistrement…';
+  try{await registerInterest(db,uid,kind.value,proof.value);if(active())done()}
+  catch{if(active()){send.disabled=kind.disabled=proof.disabled=false;fail()}}
+ };
+}
+
 function pitch(){
  const hero=node('section',null,'sellerLanding');
  const copy=node('div');
  copy.append(node('span','IG BUY NOW  /  POUR LES VENDEURS','sellerKicker'),
-  node('h1','Votre boutique gaming commence ici.'),
-  node('p','Créez des annonces sur vos jeux préférés, retrouvez les demandes des acheteurs et bâtissez votre réputation au même endroit.'));
+  node('h1','Préparez votre boutique gaming.'),
+  node('p','Estimez vos revenus et rédigez votre première annonce. Si la vérification est indisponible, connectez-vous pour vous préinscrire.'));
  const jump=link('Ouvrir mon espace vendeur','./vendeurs.html#seller-start','marketButton');
  jump.onclick=e=>{e.preventDefault();const start=$('seller-start');start?.scrollIntoView({block:'start'});start?.focus();if(!user)$('account').click()};
  copy.append(append(node('div',null,'sellerHeroActions'),jump,link('Préparer mon annonce','./creer-annonce.html')),
   node('p','0 € pour commencer · Sans abonnement · Sans carte bancaire','sellerFootnote'));
  const mock=node('div',null,'sellerHeroCard');
  mock.append(node('span','LE PARCOURS VENDEUR','sellerKicker'));
- for(const [n,title,desc] of [['01','Vérifiez votre identité','Préparez une pièce d’identité et votre IBAN pour Stripe.'],['02','Ouvrez votre boutique','Choisissez un pseudo et préparez vos annonces.'],['03','Répondez aux demandes','Discutez avec les acheteurs depuis votre espace.']]){
+ for(const [n,title,desc] of [['01','Préparez votre offre','Précisez le produit, son origine et vos droits de distribution.'],['02','Faites vérifier votre identité','Pièce d’identité et IBAN uniquement sur la page sécurisée du prestataire.'],['03','Demandez la publication','Chaque offre est examinée avant sa mise en ligne.']]){
   mock.append(append(node('div',null,'sellerStep'),node('span',n),append(node('div'),node('strong',title),node('p',desc))));
  }
  hero.append(copy,mock);root.append(hero);
- root.append(node('p','Au lancement, ouvrir sa boutique et publier des annonces est gratuit, sans date d’expiration. Les annonces passent en modération. Sur chaque vente payée en ligne, 6,5 % et les frais Stripe sont déduits.','sellerLandingTerms'));
+ root.append(node('p','Au lancement, ouvrir sa boutique et publier des annonces est gratuit, sans date d’expiration. Les annonces passent en modération. Sur chaque vente payée en ligne, 6,5 % et les frais Stripe sont déduits.','sellerLandingTerms'),sellerEstimate());
 }
 
 const sellerTabs=[['overview','Vue d’ensemble','◫'],['offers','Annonces','◇'],['requests','Demandes','↗'],['profile','Profil','◎'],['finance','Solde','¤']];
@@ -96,7 +157,7 @@ async function stripeCheck(start=false){
    const {code}=await r.json().catch(()=>({}));
    if(code==='identity_access'||code==='connect_access'){
      const service=code==='identity_access'?'Stripe Identity':'Stripe Connect';
-     throw Object.assign(Error('Le site doit rétablir son accès à '+service+'. Votre dossier n’a pas été refusé. Revenez ici après la correction.'),{configuration:true});
+     throw Object.assign(Error('La connexion du site à '+service+' est indisponible. Votre dossier n’a pas été refusé.'),{configuration:true});
    }
  }
  if(!r.ok)throw Error('La vérification Stripe est indisponible. Réessayez plus tard ou contactez le support.');
@@ -116,7 +177,8 @@ async function stripeGate(target){
    node('p','Stripe vérifie votre pièce d’identité et recueille votre IBAN. IG Buy Now utilise votre nom vérifié pour préremplir votre dossier et conserve les références Stripe et la date de validation.'),
    link('Confidentialité chez Stripe','https://stripe.com/fr/privacy'));
  gate.append(label,title,message,button,node('p','Vous pouvez reprendre ici avec le même compte. Activez ensuite les ventes dans l’onglet Solde.','marketMuted'),details);
- target.append(gate);
+ const prep=node('div',null,'sellerWait');
+ target.append(gate,prep);
  if(params.has('stripe'))gate.focus();
  const steps={
    identity:['1','Vérifiez votre identité','Particuliers en France · Prenez votre carte d’identité ou votre passeport. Gardez votre IBAN pour la suite.','Vérifier mon identité sur Stripe'],
@@ -135,7 +197,8 @@ async function stripeGate(target){
    const state=await stripeCheck(start);
    if(!gate.isConnected)return false;
    if(state.url){location.assign(state.url);return false}
-   if(state.step==='ready'&&!profile){gate.remove();return true}
+   prep.replaceChildren();
+   if(state.step==='ready'&&!profile){gate.remove();prep.remove();return true}
    const [number,heading,info,cta]=steps[state.step];
    label.textContent=number?'Étape '+number+' sur '+(profile?2:3):'Stripe';
    title.textContent=heading;message.textContent=info;button.textContent=cta;
@@ -144,10 +207,12 @@ async function stripeGate(target){
    },10000);
    button.onclick=async()=>{if(await check(['identity','bank'].includes(state.step)))await seller()};
   }catch(e){
+   if(!gate.isConnected)return false;
+   if(e.configuration&&!profile&&!prep.childElementCount)void prepareSeller(prep,user.id);
    title.textContent=e.configuration?'Vérification temporairement indisponible':'Vérification interrompue';
    message.textContent=e.message;
    button.textContent=e.configuration?'Vérifier à nouveau':'Réessayer';
-   button.onclick=async()=>{if(await check(start))await seller()};
+   button.onclick=async()=>{if(await check(false))await seller()};
   }
   finally{button.disabled=false}
   return false;
@@ -243,7 +308,7 @@ async function market(){
  root.replaceChildren();
  const hero=node('section',null,'marketEditionHero');
  const copy=append(node('div'),node('p','IG BUY NOW  /  EXPLORER','igEyebrow'),node('h1','Marché multi-jeux'),node('p','Explore les annonces par jeu ou par type. Consulte le profil du vendeur et échange avec lui avant de choisir.','marketMuted'));
- const portal=link('Ouvrir ma boutique','./vendeurs.html');hero.append(copy,portal);root.append(hero);
+ const portal=link('Espace vendeur','./vendeurs.html');hero.append(copy,portal);root.append(hero);
  const types=[['','Tout le marché'],['Compte','Comptes'],['Objet','Objets'],['Service','Services'],['Autre','Autres offres']];
  const filters=node('form',null,'marketFilters marketEditionFilters'),search=node('input');search.type='search';search.placeholder='Recherche un jeu ou une annonce…';search.setAttribute('aria-label','Rechercher dans le marché');search.value=params.get('q')||'';search.maxLength=80;
  const type=node('select');type.setAttribute('aria-label','Type d’annonce');
@@ -265,7 +330,7 @@ async function market(){
  const cards=node('div',null,'marketCards'),info=node('p',null,'marketMuted marketEditionCount');info.setAttribute('role','status');
  root.append(info,cards);let offset=0,version=0,total=0;
  const more=action('Afficher plus',()=>load(false),true);more.hidden=true;more.classList.add('marketEditionMore');root.append(more);
- async function load(reset){const current=++version;if(reset){offset=0;cards.replaceChildren(node('p','Chargement…','marketEmpty'))}more.disabled=true;try{let q=db.from('market_listings').select(fields,{count:'exact'}).eq('status','published');const term=search.value.trim().replace(/[^\p{L}\p{N}\s_-]/gu,' ').slice(0,80);if(term)q=q.or(`title.ilike.*${term}*,game.ilike.*${term}*,description.ilike.*${term}*`);if(type.value)q=q.eq('category',type.value);q=order.value==='price'?q.order('price',{ascending:true,nullsFirst:false}).order('id'):q.order('created_at',{ascending:false}).order('id');const r=await q.range(offset,offset+23);if(r.error)throw r.error;if(current!==version)return;if(reset)cards.replaceChildren();for(const a of r.data)cards.append(card(a));offset+=r.data.length;total=r.count;info.textContent=`${total} annonce(s)`;if(!offset){const e=node('div',null,'marketEmpty');e.append(node('strong','Aucune annonce pour ces critères.'),node('p','Essaie un autre jeu ou élargis ta recherche.'));if(search.value||type.value)e.append(action('Retirer les filtres',()=>{search.value=type.value='';syncFilters();return load(true)},true));cards.append(e);}more.hidden=offset>=total}catch(e){if(current===version){cards.replaceChildren(node('p','Le marché est momentanément indisponible. Réessayez.','marketEmpty'));notice(e.message,true)}}finally{more.disabled=false}}
+ async function load(reset){const current=++version;if(reset){offset=0;cards.replaceChildren(node('p','Chargement…','marketEmpty'))}more.disabled=true;try{let q=db.from('market_listings').select(fields,{count:'exact'}).eq('status','published');const term=search.value.trim().replace(/[^\p{L}\p{N}\s_-]/gu,' ').slice(0,80);if(term)q=q.or(`title.ilike.*${term}*,game.ilike.*${term}*,description.ilike.*${term}*`);if(type.value)q=q.eq('category',type.value);q=order.value==='price'?q.order('price',{ascending:true,nullsFirst:false}).order('id'):q.order('created_at',{ascending:false}).order('id');const r=await q.range(offset,offset+23);if(r.error)throw r.error;if(current!==version)return;if(reset)cards.replaceChildren();for(const a of r.data)cards.append(card(a));offset+=r.data.length;total=r.count;info.textContent=`${total} annonce(s)`;if(!offset){const e=node('div',null,'marketEmpty');e.append(node('strong',search.value||type.value?'Aucune annonce pour ces critères.':'Le marché se prépare.'),node('p',search.value||type.value?'Essaie un autre jeu ou élargis ta recherche.':'Chaque offre doit être validée avant sa mise en vente.'));if(search.value||type.value)e.append(action('Retirer les filtres',()=>{search.value=type.value='';syncFilters();return load(true)},true));else e.append(link('Préparer ma boutique','./vendeurs.html'),link('Voir les conditions','./informations.html#distribution'));cards.append(e);}more.hidden=offset>=total}catch(e){if(current===version){cards.replaceChildren(node('p','Le marché est momentanément indisponible. Réessayez.','marketEmpty'));notice(e.message,true)}}finally{more.disabled=false}}
  filters.onsubmit=e=>{e.preventDefault();syncFilters();load(true)};type.onchange=order.onchange=()=>{syncFilters();load(true)};syncFilters();await load(true);
 }
 function shareButton(label,title,path){

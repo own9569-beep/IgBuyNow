@@ -9,8 +9,8 @@ const store=[
  ['Objets','./marche.html?type=Objet','◇'],
  ['Services','./marche.html?type=Service','↗'],
  ['Autres offres','./marche.html?type=Autre','□'],
- ['Clash of Clans sur demande','./#annonces','▤'],
- ['Disponibilité à vérifier','./#disponibilite','◷'],
+ ['Catalogue de la boutique','./#annonces','▤'],
+ ['Conditions de publication','./informations.html#distribution','◷'],
  ['Offres et promotions','./#promotions','%']
 ];
 const community=[

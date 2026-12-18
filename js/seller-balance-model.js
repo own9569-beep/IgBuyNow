@@ -9,7 +9,7 @@ export const orders=[
  {id:'DEMO-1034',name:'Code d’activation',gross:1200,status:'available'},
  {id:'DEMO-1031',name:'Carte cadeau numérique',gross:1500,status:'pending'}
 ];
-export const rate=1000; // 10% in basis points, only for this simulation.
+export const rate=650; // Same 6.5% rate as the market. All balances here remain fictitious.
 export const minPayout=500; // a demo minimum, not a PSP quote.
 export function split(gross,payer='seller'){
  const commission=Math.round(gross*rate/10000);

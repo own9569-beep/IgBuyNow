@@ -12,6 +12,6 @@ else{
  else{const ids=[...new Set(orders.data.map(x=>x.listing_id))];const {data:ls}=await db.from('listings').select('id,title').in('id',ids);const names=Object.fromEntries((ls||[]).map(x=>[x.id,x.title]));for(const o of orders.data)add($('orders'),(names[o.listing_id]||'Annonce')+' — '+o.status,[o.message||'Sans commentaire',...(o.customer_reply?['Réponse : '+o.customer_reply]:[])],o.created_at)}
  if(tickets.error)$('tickets').textContent=tickets.error.message;
  else if(!tickets.data.length)$('tickets').textContent='Aucune question.';
- else for(const t of tickets.data)add($('tickets'),t.subject+' — '+t.status,[t.message,...(t.admin_reply?['Réponse du support : '+t.admin_reply]:[])],t.created_at);
+ else for(const t of tickets.data)add($('tickets'),t.subject+' — '+({new:'Reçue',in_progress:'En cours',closed:'Clôturée'}[t.status]||t.status),[t.message,...(t.admin_reply?['Réponse du support : '+t.admin_reply]:[])],t.created_at);
 }
 </script></body></html>

@@ -126,3 +126,21 @@ body[data-market-page="seller"] .sellerOffer{background:#17181b;border-color:#39
 body[data-market-page="seller"] .sellerTab[aria-current="page"]{background:#352e1b;color:#ffe788}
 body[data-market-page="seller"] .sellerTab span{color:#ffda4b}
 .marketThread[aria-current=true]{border-color:#776636!important;background:#292619!important}
+
+/* Préparation vendeur */
+.sellerWait:empty{display:none}
+.sellerWait{max-width:780px;margin:0 auto}
+.sellerEstimateGrid,.sellerInterest{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:14px}
+.sellerEstimateGrid{grid-template-columns:1fr 1.15fr 1fr}
+.sellerEstimateGrid output{font-size:clamp(1.25rem,2.1vw,1.8rem);font-weight:850;letter-spacing:-.03em;color:var(--satin-gold);line-height:1.13;padding:9px 0}
+.sellerEstimateGrid label,.sellerInterest label{min-width:0}
+.sellerEstimateGrid input,.sellerInterest select{font-size:16px;min-width:0}
+.sellerPrep .sellerHeroActions{margin:18px 0 24px}
+.sellerInterest button{grid-column:1/-1;justify-self:start}
+.sellerPrep p,.sellerEstimate p{line-height:1.55;overflow-wrap:anywhere}
+.sellerFollow{color:var(--satin-gold);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.marketEmpty .marketButton{margin:4px}
+@media(max-width:720px){
+ .sellerEstimateGrid,.sellerInterest{grid-template-columns:minmax(0,1fr)}
+ .sellerPrep .marketButton{width:100%;text-align:center;white-space:normal}
+}

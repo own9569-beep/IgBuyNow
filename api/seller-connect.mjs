@@ -47,7 +47,11 @@ export default async function handler(req,res) {
    let row=await save('read');
    let doc;
    if(!row?.document_id){
-     if(!start)return send('identity');
+     if(!start){
+       // Read-only permission check. The window predates every Identity session.
+       await stripe('identity/verification_sessions?created%5Blt%5D=1&limit=1');
+       return send('identity');
+     }
      doc=await stripe('identity/verification_sessions',{type:'document',return_url:back,
        'metadata[seller]':uid,'options[document][allowed_types][0]':'id_card',
        'options[document][allowed_types][1]':'passport'},'identity-'+uid+'-'+Math.floor(Date.now()/86400000));

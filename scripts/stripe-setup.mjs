@@ -16,7 +16,7 @@ console.log('Stripe charges='+account.charges_enabled+' payouts='+account.payout
 const secret=await payment('signing');
 const list=await stripe('webhook_endpoints?limit=100');
 let endpoint=list.data.find(e=>e.url===url);
-if(!endpoint && !secret && !list.has_more){
+if(!endpoint && !secret && !list.has_more && process.env.IG_SETUP_WEBHOOK==='1'){
  const body=new URLSearchParams({url,description:'IG Buy Now - Checkout'});
  for(const event of events)body.append('enabled_events[]',event);
  endpoint=await stripe('webhook_endpoints',body);
@@ -29,7 +29,7 @@ console.log('Stripe live webhook ready');
 // A functioning Checkout account does not guarantee Identity or Connect access.
 for (const [service,path] of [['Identity','identity/verification_sessions'],['Connect','accounts']]) {
  try {
-  const response=await fetch('https://api.stripe.com/v1/'+path+'?limit=1',{
+  const response=await fetch('https://api.stripe.com/v1/'+path+'?created%5Blt%5D=1&limit=1',{
    headers:{Authorization:'Bearer '+key},redirect:'error',signal:AbortSignal.timeout(6000)
   });
   let reason='unknown';
